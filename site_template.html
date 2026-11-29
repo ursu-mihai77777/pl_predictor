@@ -1,0 +1,1588 @@
+<title>Tabloul zilei</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Predicții pentru toate meciurile unei zile: Champions League, Europa/Conference League și top 5 campionate.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: o planșă de marcaj. Sus bara cu zilele, dedesubt lista meciurilor grupate pe competiție (un rând pe meci, sau carduri); detaliile se deschid sub rând.
+   Un singur accent (cobalt) marchează predicția; verde / roșu / chihlimbar sunt rezervate pentru ieșit / ratat / avertisment. */
+:root {
+  --bg: #F1F4F0; --surface: #FFFFFF; --surface2: #E8EDE7; --fg: #16201A; --muted: #5A685F; --line: #D3DBD2;
+  --accent: #2146C7; --accent-ink: #FFFFFF; --accent-soft: #E1E8FB;
+  --good: #1B7A44; --good-soft: #DCF0E3; --bad: #B3261E; --bad-soft: #F8E1DE; --warn: #8A5A06; --warn-soft: #F6EBCB;
+  --bar-off: #C9D1C9; --bar-draw: #DCE2DB;
+  --f-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1310; --surface: #141D18; --surface2: #1B2822; --fg: #E5EDE6; --muted: #93A499; --line: #29372F;
+    --accent: #86A0FF; --accent-ink: #0A1024; --accent-soft: #1B2757;
+    --good: #5FD08A; --good-soft: #14301F; --bad: #FF8F85; --bad-soft: #3B1C19; --warn: #E8B85A; --warn-soft: #33290F;
+    --bar-off: #34443B; --bar-draw: #25322B; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1310; --surface: #141D18; --surface2: #1B2822; --fg: #E5EDE6; --muted: #93A499; --line: #29372F;
+  --accent: #86A0FF; --accent-ink: #0A1024; --accent-soft: #1B2757;
+  --good: #5FD08A; --good-soft: #14301F; --bad: #FF8F85; --bad-soft: #3B1C19; --warn: #E8B85A; --warn-soft: #33290F;
+  --bar-off: #34443B; --bar-draw: #25322B; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body); -webkit-text-size-adjust: 100%; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+.wrap { max-width: 980px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { margin: 0; font-family: var(--f-display); font-weight: 600; letter-spacing: .01em; text-wrap: balance; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* sus: titlul se duce odată cu pagina; rămâne lipită doar bara cu zilele */
+header.top { display: contents; }
+.brandbar { background: var(--surface); }
+.brandbar .wrap { padding-block: 12px 2px; }
+.navbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.navbar .wrap { padding-block: 8px 0; }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 12px; flex-wrap: wrap; }
+.brand h1 { font-size: 26px; line-height: 1; text-transform: uppercase; letter-spacing: .04em; }
+.brand .asof { color: var(--muted); font-size: 12px; }
+.nav { display: flex; align-items: center; gap: 8px; }
+.nav button.step { flex: none; width: 34px; height: 40px; border: 1px solid var(--line); background: var(--surface2); border-radius: 6px; font-size: 18px; line-height: 1; }
+.strip { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; padding-block: 2px 10px; flex: 1; min-width: 0; scrollbar-width: thin; }
+.day { flex: none; scroll-snap-align: center; min-width: 58px; padding: 4px 6px 5px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; text-align: center; line-height: 1.15; }
+.day .wd { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.day .dn { display: block; font-family: var(--f-display); font-weight: 600; font-size: 17px; }
+.day .ct { display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--muted); vertical-align: middle; }
+.dot.done { background: var(--muted); }
+.dot.gap { border-style: dashed; border-color: var(--warn); }
+.legend { margin-top: 6px; font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.legend span { white-space: nowrap; }
+.day.today { border-color: var(--accent); }
+.day.today .wd { color: var(--accent); font-weight: 600; }
+.day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.day[aria-pressed="true"] .wd, .day[aria-pressed="true"] .ct { color: var(--accent-ink); opacity: .85; }
+.day[aria-pressed="true"] .dot { border-color: var(--accent-ink); }
+.day[aria-pressed="true"] .dot.done { background: var(--accent-ink); }
+.jump { flex: none; width: 40px; height: 40px; border: 1px solid var(--line); background: var(--surface2); border-radius: 6px; position: relative; overflow: hidden; }
+.jump input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.jump svg { position: absolute; inset: 9px; width: 20px; height: 20px; stroke: var(--fg); fill: none; stroke-width: 1.6; pointer-events: none; }
+
+/* conținut */
+main { padding-block: 16px 40px; display: grid; gap: 14px; }
+.banner { border: 1px solid var(--line); background: var(--warn-soft); color: var(--fg); border-radius: 8px; font-size: 13px; }
+.banner summary { cursor: pointer; padding: 8px 12px; display: flex; gap: 8px; align-items: baseline; list-style: none; }
+.banner summary::-webkit-details-marker { display: none; }
+.banner summary::before { content: "!"; flex: none; align-self: center; width: 18px; height: 18px; border-radius: 50%; background: var(--warn); color: var(--warn-soft); font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+.banner summary b { color: var(--warn); }
+.banner summary .more-i { margin-left: auto; flex: none; color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.banner[open] summary .more-i { visibility: hidden; }
+.banner.info { background: var(--surface); }
+.banner.info summary::before { content: "i"; background: var(--accent); color: var(--accent-ink); font-style: italic; }
+.banner.info summary b { color: var(--accent); }
+.banner .bd { padding: 0 12px 10px 38px; display: grid; gap: 6px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 3px 11px; font-size: 12.5px; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 11px; font-size: 12.5px; }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.chip small { color: var(--muted); margin-left: 3px; }
+.ctl { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+.ctl select { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; color: var(--fg); }
+.ctl label { display: inline-flex; align-items: center; gap: 5px; }
+.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-size: 12.5px; }
+
+.dayhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.dayhead h2 { font-size: 30px; line-height: 1.05; text-transform: uppercase; }
+.dayhead .sub { color: var(--muted); font-size: 13px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+.fact .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.fact .v { font-family: var(--f-display); font-size: 19px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.fact .v small { font-family: var(--f-body); font-weight: 400; font-size: 12px; color: var(--muted); }
+
+.group { display: grid; gap: 10px; }
+.group > h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 3px; display: flex; justify-content: space-between; align-items: baseline; }
+.group > h3 span { font-family: var(--f-body); font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px; display: grid; gap: 10px; min-width: 0; }
+.card.missing { border-style: dashed; }
+.meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.meta .tag, .rowmeta .tag { font-family: var(--f-display); font-weight: 600; font-size: 14px; letter-spacing: .08em; color: var(--fg); background: var(--surface2); border-radius: 4px; padding: 0 7px; margin-right: 6px; }
+.badges { display: flex; gap: 5px; flex-wrap: wrap; }
+.badge { font-size: 11.5px; font-weight: 600; border-radius: 4px; padding: 1px 7px; background: var(--surface2); color: var(--muted); white-space: nowrap; }
+.badge.good { background: var(--good-soft); color: var(--good); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.teams { display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr); align-items: center; gap: 8px; }
+.team { min-width: 0; }
+.team.away { text-align: right; }
+.team .nm { font-weight: 600; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
+.form { display: flex; gap: 3px; margin-top: 5px; }
+.team.away .form { justify-content: flex-end; }
+.fm { width: 17px; height: 17px; border-radius: 3px; font-size: 10.5px; font-weight: 600; display: grid; place-items: center; background: var(--surface2); color: var(--muted); }
+.fm.W { background: var(--good-soft); color: var(--good); }
+.fm.L { background: var(--bad-soft); color: var(--bad); }
+.center { text-align: center; line-height: 1; }
+.center .big { font-family: var(--f-display); font-weight: 700; font-size: 34px; letter-spacing: .02em; }
+.center .cap { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.2; }
+.center .pred { font-family: var(--f-display); font-weight: 600; font-size: 15px; color: var(--muted); margin-top: 3px; display: block; }
+.pbar { display: flex; height: 22px; border-radius: 5px; overflow: hidden; gap: 2px; }
+.pbar > * { display: grid; place-items: center; font-size: 11.5px; font-weight: 600; background: var(--bar-off); color: var(--fg); min-width: 0; overflow: hidden; white-space: nowrap; }
+.pbar > .d { background: var(--bar-draw); color: var(--muted); }
+.pbar > .on { background: var(--accent); color: var(--accent-ink); }
+.picks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pk { font-size: 12.5px; border-radius: 6px; padding: 3px 8px; border: 1px solid var(--line); background: var(--surface); line-height: 1.3; }
+.pk b { font-weight: 600; }
+.pk.main { background: var(--accent-soft); border-color: transparent; }
+.pk.odd { border-style: dashed; }
+.pk.none { color: var(--muted); }
+.hit { font-weight: 700; }
+.pk .hit { margin-left: 4px; }
+.hit.good { color: var(--good); }
+.hit.bad { color: var(--bad); }
+.more { margin-left: auto; border: 1px solid var(--line); background: var(--surface2); border-radius: 6px; padding: 3px 10px; font-size: 12.5px; }
+.more[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+/* lista compactă: un rând pe meci, se deschide cu detaliile */
+.rows { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.row { border-top: 1px solid var(--line); min-width: 0; }
+.row:first-child { border-top: 0; }
+.row.ok { box-shadow: inset 3px 0 0 var(--good); }
+.row.ko { box-shadow: inset 3px 0 0 var(--bad); }
+.row.missing { box-shadow: inset 3px 0 0 var(--warn); }
+.rowmeta { display: flex; justify-content: space-between; align-items: center; gap: 6px 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.rowmain { display: grid; width: 100%; text-align: left; background: none; border: 0; color: inherit; padding: 10px 12px; align-items: center; gap: 6px 12px; min-width: 0;
+  grid-template-columns: 60px minmax(0, 1.5fr) 92px minmax(120px, 1fr) minmax(0, 1.2fr) 14px; grid-template-areas: "t teams score bar picks chev"; }
+.rowmain:hover { background: var(--surface2); }
+.row.open > .rowmain { background: var(--surface2); }
+.rt { grid-area: t; font-family: var(--f-display); font-weight: 600; font-size: 18px; line-height: 1; }
+.rt small { display: block; white-space: nowrap; font-family: var(--f-body); font-weight: 500; font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.15; }
+.rt small.warn { color: var(--warn); }
+.rteams { grid-area: teams; display: grid; gap: 5px; min-width: 0; }
+.rteam { display: flex; align-items: center; gap: 4px 8px; min-width: 0; flex-wrap: wrap; }
+.rteam b { font-weight: 500; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
+.rteam b.pr { font-weight: 600; color: var(--accent); }
+.rteam .form { margin: 0; gap: 2px; }
+.rteam .fm { width: 14px; height: 14px; font-size: 9px; border-radius: 2px; }
+.rscore { grid-area: score; text-align: center; line-height: 1; }
+.rscore b { display: block; font-family: var(--f-display); font-weight: 700; font-size: 26px; letter-spacing: .02em; }
+.rscore small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.15; }
+.rbar { grid-area: bar; min-width: 0; }
+.rbar .pbar { height: 20px; display: flex; }
+.rt, .rteams, .rteam, .rscore, .rbar, .rpick { display: block; }
+.rteams { display: grid; } .rteam { display: flex; } .rpick { display: flex; }
+.rpick { grid-area: picks; display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.rpick .pk { font-size: 12px; padding: 2px 7px; }
+.rpick .pk.odd { flex: 1 1 100%; display: flex; gap: 4px; min-width: 0; max-width: 100%; }
+.rpick .pk.odd .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rpick .pk.odd b { flex: none; }
+.chev { grid-area: chev; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); justify-self: center; margin-top: -3px; }
+.row.open .chev { transform: rotate(-135deg); margin-top: 3px; }
+.rowx { padding: 2px 12px 12px; display: grid; gap: 10px; }
+.rowx .detail { border-top: 1px solid var(--line); padding-top: 10px; }
+.detail { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.detail section { min-width: 0; }
+.detail h4 { margin: 0 0 5px; font-family: var(--f-display); font-weight: 600; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.detail table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.detail th, .detail td { text-align: left; padding: 2px 8px 2px 0; vertical-align: top; }
+.detail th { color: var(--muted); font-weight: 500; font-size: 11px; }
+.detail td.r, .detail th.r { text-align: right; padding-right: 0; }
+.mini { display: grid; grid-template-columns: 78px 1fr 40px; align-items: center; gap: 6px; font-size: 12.5px; margin: 2px 0; }
+.mini .t { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.mini .t i { display: block; height: 100%; background: var(--accent); }
+.mini span:last-child { text-align: right; }
+.detail table.stt { table-layout: fixed; }
+.detail table.stt th:first-child, .detail table.stt td:first-child { width: 40%; color: var(--muted); }
+.detail table.stt th.n, .detail table.stt td.n { text-align: right; padding-right: 0; overflow-wrap: anywhere; }
+.detail table.stt td.n small { color: var(--muted); }
+.detail table.mk td, .detail table.mk th { padding-right: 6px; } .detail table.mk td:last-child, .detail table.mk th:last-child { padding-right: 0; }
+.note { color: var(--muted); font-size: 12px; }
+.jin { width: 4.6em; font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.btn { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.cpst { color: var(--muted); font-size: 12px; }
+.cpta { width: 100%; min-height: 7em; margin-top: 6px; font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px; box-sizing: border-box; }
+.jlist { display: grid; margin-top: 6px; }
+.jrow { display: grid; gap: 5px; padding: 8px 0; border-top: 1px solid var(--line); min-width: 0; }
+.jm { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.jm small { color: var(--muted); }
+.jv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13px; }
+.jv label { display: inline-flex; align-items: center; gap: 5px; }
+.jc { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+#jsum .kv { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+#jsum { display: grid; gap: 5px; }
+.cmpin { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; font-size: 13px; }
+.cmpin label { display: inline-flex; align-items: center; gap: 5px; }
+.cmpin input { width: 4.8em; font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.cmpout { margin-top: 6px; display: grid; gap: 5px; }
+.cmpl { margin: 0; padding-left: 16px; display: grid; gap: 3px; font-size: 12.5px; }
+.cmpl small { color: var(--muted); }
+.cmpbox { grid-column: 1 / -1; }
+.warnbox { grid-column: 1 / -1; background: var(--warn-soft); border-radius: 6px; padding: 6px 10px; font-size: 12.5px; }
+.warnbox div + div { margin-top: 3px; }
+.avxi { font-size: 12.5px; margin: 2px 0 4px; }
+.avout { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
+.last { display: grid; gap: 1px; font-size: 12.5px; }
+.last div { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: center; }
+
+.track { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; }
+.track h2 { font-size: 20px; text-transform: uppercase; letter-spacing: .04em; }
+.tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tcell .k { font-size: 11px; color: var(--muted); }
+.tcell .v { font-family: var(--f-display); font-size: 28px; font-weight: 600; line-height: 1.1; }
+.tcell .s { font-size: 11.5px; color: var(--muted); }
+.ref { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ref th, .ref td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ref th { font-size: 11px; color: var(--muted); font-weight: 500; }
+.scroll { overflow-x: auto; }
+footer { color: var(--muted); font-size: 12px; display: grid; gap: 6px; }
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 26px 16px; text-align: center; color: var(--muted); }
+
+/* tab-uri */
+.tabs { display: flex; gap: 6px; padding-bottom: 8px; }
+.tabs button { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--surface2); border-radius: 6px; padding: 5px 4px; font-weight: 600; font-size: 13px; line-height: 1.2; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+body[data-tab="hist"] .nav, body[data-tab="sim"] .nav { display: none; }
+body[data-tab="hist"] .navbar .wrap, body[data-tab="sim"] .navbar .wrap { padding-bottom: 0; }
+
+/* simulări de clasament */
+.sims { display: grid; gap: 12px; }
+.simsc { display: grid; gap: 8px; }
+.simt { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table.sim { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.sim th, table.sim td { padding: 5px 8px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; vertical-align: middle; }
+table.sim thead th { border-top: 0; font-size: 11px; color: var(--muted); font-weight: 500; white-space: normal; vertical-align: bottom; }
+table.sim .tm { text-align: left; position: sticky; left: 0; background: var(--surface); z-index: 1; max-width: 148px; }
+table.sim .tm button { all: unset; cursor: pointer; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+table.sim .tm button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+table.sim .tm .rk { color: var(--muted); font-size: 11px; margin-right: 5px; display: inline-block; min-width: 1.4em; text-align: right; }
+table.sim td.pc { background: linear-gradient(90deg, var(--accent-soft) calc(var(--p) * 1%), transparent 0); min-width: 54px; }
+table.sim td.pc.hi { font-weight: 600; }
+table.sim td small { color: var(--muted); }
+table.sim tr.open td.tm { box-shadow: inset 3px 0 0 var(--accent); }
+.sxin { position: sticky; left: 0; width: calc(var(--simw, 100%) - 24px); max-width: 100%; }
+table.sim tr.sx > td { background: var(--surface2); text-align: left; white-space: normal; padding: 8px 12px 10px; position: static; max-width: none; }
+.dist { display: flex; align-items: flex-end; gap: 2px; height: 56px; margin: 6px 0 2px; }
+.dist i { flex: 1 1 0; min-width: 2px; background: var(--accent); border-radius: 2px 2px 0 0; min-height: 1px; }
+.dist i.z1 { opacity: 1; } .dist i.z2 { opacity: .6; } .dist i.z3 { opacity: .3; }
+.distax { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+
+/* pariuri propuse */
+.bnote { color: var(--muted); font-size: 12.5px; max-width: 70ch; }
+.bsec { display: grid; gap: 8px; }
+.bsec > h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 3px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.bsec > h3 span { font-family: var(--f-body); font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.bet { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px 12px; grid-template-columns: minmax(0, 1fr) auto; min-width: 0; }
+.bet.ok { box-shadow: inset 3px 0 0 var(--good); }
+.bet.ko { box-shadow: inset 3px 0 0 var(--bad); }
+.bet.risk { border-style: dashed; }
+.bet .bm { min-width: 0; }
+.bet .bm .lg { font-size: 12px; color: var(--muted); }
+.bet .bm .lg .tag { font-family: var(--f-display); font-weight: 600; font-size: 13px; letter-spacing: .08em; color: var(--fg); background: var(--surface2); border-radius: 4px; padding: 0 6px; margin-right: 5px; }
+.bet .bm b { display: block; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.bet .bm .bx { display: block; font-size: 13.5px; }
+.bet .bp { text-align: right; line-height: 1.15; }
+.bet .bp strong { font-family: var(--f-display); font-size: 28px; font-weight: 700; }
+.bet .bp small { display: block; font-size: 11.5px; color: var(--muted); }
+.bet .bn, .bet .bo { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.bet .bo { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.bet .bo input { width: 5.2em; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; color: var(--fg); }
+.bet .bo .vd { font-weight: 600; color: var(--fg); }
+.bet .bo .vd.yes { color: var(--good); }
+.bet .bo .vd.no { color: var(--muted); font-weight: 400; }
+.legs { grid-column: 1 / -1; display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.legs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; font-size: 13.5px; border-top: 1px solid var(--line); padding-top: 4px; }
+.legs li:first-child { border-top: 0; padding-top: 0; }
+.legs small { color: var(--muted); }
+/* cele 3 propuneri ale zilei */
+.tiers { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .tiers { grid-template-columns: minmax(0, 1fr); } }
+.tier { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 7px; align-content: start; min-width: 0; }
+.tier.ok { box-shadow: inset 3px 0 0 var(--good); }
+.tier.ko { box-shadow: inset 3px 0 0 var(--bad); }
+.tier.none { border-style: dashed; }
+.tier .th { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tier .th b { font-family: var(--f-display); font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.tier .rk { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.tier .meter { display: inline-flex; gap: 3px; }
+.tier .meter i { width: 14px; height: 6px; border-radius: 3px; background: var(--bar-off); }
+.tier .meter i.on { background: var(--accent); }
+.tier .tr { font-size: 12px; color: var(--muted); }
+.tier .big { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.tier .big strong { font-family: var(--f-display); font-size: 32px; font-weight: 700; line-height: 1; }
+.tier .big small, .tier .odds { font-size: 12px; color: var(--muted); }
+.tier .odds { display: flex; gap: 4px 16px; flex-wrap: wrap; }
+.tier .odds b { color: var(--fg); }
+.tier .legs .tag { font-family: var(--f-display); font-weight: 600; font-size: 12px; letter-spacing: .08em; color: var(--fg); background: var(--surface2); border-radius: 4px; padding: 0 5px; }
+.tier .bn, .tier .bo { font-size: 12px; color: var(--muted); }
+.tier .bo { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.tier .bo input { width: 5.2em; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; color: var(--fg); }
+.tier .bo .vd { font-weight: 600; color: var(--fg); }
+.tier .bo .vd.yes { color: var(--good); }
+.tier .bo .vd.no { color: var(--muted); font-weight: 400; }
+.tier .bo .vdw { display: inline; }
+/* istoric: comutator, pe ligă / pe săptămână */
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); padding: 6px 12px; font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.lk.bad { background: var(--bad-soft); color: var(--bad); }
+.cmp td.cellw { text-align: center; padding-right: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cmp td.cellw.z { color: var(--muted); }
+.chart .wbar { cursor: default; }
+.chart .wbar.f { fill: var(--accent); }
+.chart .wbar.r { fill: var(--muted); }
+.chart .wbar.low { opacity: .5; }
+.chart .basetick { stroke: var(--fg); stroke-width: 2; stroke-dasharray: 3 2; }
+
+/* dashboard */
+.dash { display: grid; gap: 14px; }
+.stake { margin-top: 2px; }
+.stake .bud { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+.stake .bud input { width: 7.5em; font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.stake ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; max-width: 70ch; }
+.stake .kv { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; }
+.stake .kv b { font-family: var(--f-mono, inherit); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; min-width: 0; }
+.panel h2 { font-size: 20px; text-transform: uppercase; letter-spacing: .04em; }
+.panel h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cmp th, .cmp td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.cmp th { font-size: 11px; color: var(--muted); font-weight: 500; }
+.cmp td.n, .cmp th.n { text-align: right; }
+.cmp small { color: var(--muted); }
+.legend2 { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.legend2 i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.legend2 i.f { background: var(--accent); }
+.legend2 i.r { background: var(--muted); background-image: repeating-linear-gradient(45deg, transparent 0 2px, var(--surface) 2px 3.5px); }
+.legend2 i.l { height: 2px; background: var(--fg); vertical-align: 3px; }
+.nw { white-space: nowrap; }
+.legend2 i.t { height: 0; width: 14px; border-radius: 0; border-top: 2px dashed var(--fg); vertical-align: 3px; }
+.ptitle { display: flex; justify-content: space-between; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+.chart { overflow-x: auto; padding-bottom: 4px; }
+.chart svg { display: block; }
+.chart .gl { stroke: var(--line); stroke-width: 1; }
+.chart .ax { fill: var(--muted); font-size: 10.5px; font-family: var(--f-body); }
+.chart .bar { cursor: pointer; }
+.chart .bar.f { fill: var(--accent); }
+.chart .bar.r { fill: var(--muted); }
+.chart .bar.low { opacity: .5; }
+.chart .ln { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { stroke: var(--surface); stroke-width: 2; }
+.chart .dot.f { fill: var(--accent); }
+.chart .dot.r { fill: var(--muted); }
+.chart .diag { stroke: var(--muted); stroke-width: 1; }
+.chart .hl { fill: var(--accent); opacity: 0; }
+.tip { position: fixed; z-index: 40; pointer-events: none; background: var(--fg); color: var(--bg); border-radius: 6px; padding: 5px 8px; font-size: 12px; line-height: 1.35; max-width: 260px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.learn { display: grid; gap: 6px; }
+.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.lrow small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.lk { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 4px; padding: 1px 7px; }
+.lk.on { background: var(--good-soft); color: var(--good); }
+.lk.off { background: var(--surface2); color: var(--muted); }
+details.fold > summary { cursor: pointer; font-size: 13px; color: var(--accent); }
+@media (max-width: 520px) {
+  .bet .bp strong { font-size: 24px; }
+  .cmp { font-size: 12.5px; }
+}
+
+.legend2 i.low { background: var(--accent); opacity: .5; }
+.view { display: grid; gap: 12px; }
+.bet .bo .vdw { display: inline; }
+.cmp button.link { font-size: 13px; }
+
+#day { display: grid; gap: 12px; }
+@media (max-width: 760px) {
+  .rowmain { grid-template-columns: 46px minmax(0, 1fr) 72px; grid-template-areas: "t teams score" ". bar bar" ". picks chev"; gap: 7px 10px; }
+  .rpick { align-self: center; }
+  .rscore b { font-size: 24px; }
+  .chev { justify-self: end; margin-right: 4px; }
+}
+@media (max-width: 520px) {
+  .facts { order: 99; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(78%, 270px); overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 6px; scrollbar-width: thin; }
+  .fact { scroll-snap-align: start; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 4px; scrollbar-width: none; }
+  .chip { flex: none; }
+  .ctl { margin-left: 0; width: 100%; gap: 6px 10px; }
+  .ctl .sl { display: none; }
+  .ctl select { max-width: 11.5rem; }
+  .brand h1 { font-size: 22px; }
+  .dayhead h2 { font-size: 25px; }
+  .teams { grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr); gap: 6px; }
+  .center .big { font-size: 29px; }
+  .team .nm { font-size: 15px; }
+  .more { margin-left: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { .strip { scroll-behavior: smooth; } }
+</style>
+
+<header class="top">
+  <div class="brandbar"><div class="wrap">
+    <div class="brand"><h1>Tabloul zilei</h1><span class="asof" id="asof"></span></div>
+    <div class="legend" aria-label="Legenda zilelor"><span>număr = meciuri</span><span><i class="dot done"></i> jucate</span><span><i class="dot"></i> de jucat</span><span><i class="dot gap"></i> fără rezultat în date</span></div>
+  </div></div>
+  <div class="navbar"><div class="wrap">
+    <div class="tabs" role="tablist" aria-label="Secțiuni">
+      <button type="button" role="tab" data-tab="match" aria-selected="true">Meciuri</button>
+      <button type="button" role="tab" data-tab="bets" aria-selected="false">Pariuri propuse</button>
+      <button type="button" role="tab" data-tab="sim" aria-selected="false">Simulări</button>
+      <button type="button" role="tab" data-tab="hist" aria-selected="false">Istoric</button>
+    </div>
+    <div class="nav">
+      <button class="step" id="prev" aria-label="Ziua anterioară cu meciuri">&#8249;</button>
+      <div class="strip" id="strip" role="group" aria-label="Alege ziua"></div>
+      <button class="step" id="next" aria-label="Ziua următoare cu meciuri">&#8250;</button>
+      <label class="jump" title="Sari la o dată"><input type="date" id="jump" aria-label="Sari la o dată"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></label>
+    </div>
+  </div></div>
+</header>
+
+<main class="wrap">
+  <div id="banners"></div>
+  <div class="controls">
+    <div class="chips" id="comps" role="group" aria-label="Competiții"></div>
+    <div class="ctl">
+      <span class="seg" id="view" role="group" aria-label="Mod de afișare"><button type="button" data-view="list" aria-pressed="true">Listă</button><button type="button" data-view="cards" aria-pressed="false">Carduri</button></span>
+      <label><span class="sl">Sortare</span> <select id="sort" aria-label="Sortare"><option value="time">după oră</option><option value="conf">după încredere</option><option value="odd">cele mai neobișnuite</option></select></label>
+      <label><input type="checkbox" id="onlypicks"> doar cu pronostic</label>
+      <button class="link" id="toggleall" type="button">Deschide toate</button>
+    </div>
+  </div>
+  <div id="day"></div>
+  <div id="betsv" class="view" hidden></div>
+  <div id="simv" class="view" hidden></div>
+  <div id="histv" class="view" hidden>
+    <div id="dash"></div>
+    <section class="track" id="track" aria-labelledby="trk-h"></section>
+    <section class="track" id="about" aria-labelledby="abt-h"></section>
+  </div>
+  <footer id="foot"></footer>
+</main>
+
+<script id="data" type="application/json">__DATA_JSON__</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("data").textContent);
+  var META = DATA.meta, ALL = DATA.matches;
+  var WD = ["Dum", "Lun", "Mar", "Mie", "Joi", "Vin", "Sâm"], WDL = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
+  var MON = ["ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "nov", "dec"];
+  var COMP = {}; META.competitions.forEach(function (c, i) { COMP[c.key] = c; c.order = i; });
+  var PRESS = {};
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function P(x) { if (x == null) return "—"; var v = x * 100; return (v < 10 && v > 0 ? v.toFixed(1) : v.toFixed(0)) + "%"; }
+  function P1(x) { return x == null ? "—" : (x * 100).toFixed(1) + "%"; }
+  function odds(p) { return p > 0 ? (1 / p).toFixed(2) : "—"; }
+  function pd(iso) { var a = iso.split("-"); return new Date(Date.UTC(+a[0], +a[1] - 1, +a[2])); }
+  function dlabel(iso) { var d = pd(iso); return WDL[d.getUTCDay()] + ", " + d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); }
+  function sdate(iso) { var d = pd(iso); return d.getUTCDate() + " " + MON[d.getUTCMonth()]; }
+  function wilson(k, n) { if (!n) return null; var z = 1.96, p = k / n, d = 1 + z * z / n, c = p + z * z / (2 * n), s = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)); return [(c - s) / d, (c + s) / d]; }
+  function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem("tz_" + k)); localStorage.setItem("tz_" + k, JSON.stringify(v)); } catch (e) { return null; } return null; }
+
+  var days = []; (function () { var s = {}; ALL.forEach(function (m) { s[m.date] = 1; }); days = Object.keys(s).sort(); })();
+  var S = { hk: ["forward", "retro"].indexOf(store("hk")) >= 0 ? store("hk") : null, day: null, comps: {}, sort: store("sort") || "time", view: store("view") === "cards" ? "cards" : "list", onlyPicks: !!store("only"), open: {}, tab: ["match", "bets", "sim", "hist"].indexOf(store("tab")) >= 0 ? store("tab") : "match", sim: store("sim"), simOpen: {} };
+  var saved = store("comps"); if (saved && typeof saved === "object") S.comps = saved;
+
+  function pickDay() {
+    if (!days.length) return null;
+    var t = META.today, i;
+    if (days.indexOf(t) >= 0) return t;
+    for (i = 0; i < days.length; i++) if (days[i] >= t) return days[i];
+    return days[days.length - 1];
+  }
+  S.day = pickDay();
+
+  function dayMatches(d) { return ALL.filter(function (m) { return m.date === d; }); }
+  function active(m) { var any = Object.keys(S.comps).some(function (k) { return S.comps[k]; }); return !any || S.comps[m.comp]; }
+  function hasPick(m) { return !!(m.pick.main || m.pick.goals); }
+
+  /* ---------- bara de zile ---------- */
+  function renderStrip() {
+    var el = document.getElementById("strip"), h = "";
+    days.forEach(function (d) {
+      var ms = dayMatches(d), pl = ms.filter(function (m) { return m.res; }).length, miss = ms.filter(function (m) { return m.missing_result; }).length;
+      var dot = miss && !pl ? "gap" : (pl === ms.length ? "done" : "");
+      var dt = pd(d);
+      h += '<button class="day' + (d === META.today ? " today" : "") + '" data-d="' + d + '" aria-pressed="' + (d === S.day) + '" title="' + esc(dlabel(d)) + '">' +
+        '<span class="wd">' + (d === META.today ? "azi" : WD[dt.getUTCDay()]) + '</span><span class="dn num">' + dt.getUTCDate() + " " + MON[dt.getUTCMonth()] + '</span>' +
+        '<span class="ct num"><i class="dot ' + dot + '"></i>' + ms.length + "</span></button>";
+    });
+    el.innerHTML = h;
+    var sel = el.querySelector('[aria-pressed="true"]');
+    if (sel) { var r = sel.getBoundingClientRect(), r0 = el.getBoundingClientRect(); el.scrollTo({ left: Math.max(0, el.scrollLeft + (r.left - r0.left) - (el.clientWidth - r.width) / 2), behavior: "instant" }); }
+    var j = document.getElementById("jump"); if (days.length) { j.min = days[0]; j.max = days[days.length - 1]; j.value = S.day || ""; }
+  }
+
+  /* ---------- carduri ---------- */
+  function formChips(t) {
+    var h = '<span class="form" role="group" aria-label="Ultimele 5 meciuri">';
+    for (var i = 4; i >= 0; i--) {
+      var g = t.last5[i];
+      if (!g) { h += '<span class="fm" title="fără date">·</span>'; continue; }
+      h += '<span class="fm ' + g.r + '" title="' + esc(sdate(g.d) + ": " + (g.v === "H" ? "acasă" : "deplasare") + " cu " + g.o + " " + g.s + " (" + g.c + ")") + '">' + ({ W: "V", D: "E", L: "Î" })[g.r] + "</span>";
+    }
+    return h + "</span>";
+  }
+  function pbar(m) {
+    var lab = ["1", "X", "2"], keys = ["H", "D", "A"], h = '<span class="pbar" role="img" aria-label="Probabilități 1X2: ' + m.p.map(function (x, i) { return lab[i] + " " + P(x); }).join(", ") + '">';
+    m.p.forEach(function (x, i) { h += '<span class="' + (keys[i] === m.pred ? "on" : (i === 1 ? "d" : "")) + '" style="flex:' + Math.max(x, 0.02).toFixed(4) + ' 1 0">' + (x >= 0.11 ? lab[i] + " " + P(x) : "") + "</span>"; });
+    return h + "</span>";
+  }
+  function hitMark(v) { return v == null ? "" : '<span class="hit ' + (v ? "good" : "bad") + '" title="' + (v ? "a ieșit" : "nu a ieșit") + '">' + (v ? "✓" : "✕") + "</span>"; }
+  function topLift(m) { var best = 0; m.notable.forEach(function (n) { best = Math.max(best, n.lift * Math.sqrt(n.p)); }); return best; }
+
+  function badgesOf(m) {
+    var h = m.hit, badges = "";
+    if (m.res) {
+      badges = '<span class="badge ' + (h.x12 ? "good" : "bad") + '">1X2 ' + (h.x12 ? "✓" : "✕") + "</span>";
+      if (m.pick.main) badges += '<span class="badge ' + (h.main ? "good" : "bad") + '">pronostic ' + (h.main ? "✓" : "✕") + "</span>";
+      if (!m.asof) badges += '<span class="badge warn">fără predicție de trecut</span>';
+    } else if (m.missing_result) badges = '<span class="badge warn">rezultat lipsă din date</span>';
+    if (m.base === "market") badges += '<span class="badge" title="Probabilitățile acestui meci pornesc de la cotele casei (fără marjă)">piață</span>';
+    return badges;
+  }
+  function stageOf(m) { return m.stage && !/^matchday|^league/i.test(m.stage) ? " · " + esc(m.stage) : (m.stage ? " · " + esc(m.stage.replace(/^League, /, "").replace(/^Matchday/, "etapa")) : ""); }
+  function metaLine(m, cls) {
+    var c = COMP[m.comp], when = m.t ? m.t : (m.res ? "final" : "ora necunoscută");
+    return '<div class="' + cls + '"><span><span class="tag">' + esc(c.short) + "</span>" + esc(c.label) + stageOf(m) + " · " + esc(when) + '</span><span class="badges">' + badgesOf(m) + "</span></div>";
+  }
+  /* un rând din lista compactă */
+  function row(m, withComp) {
+    var c = COMP[m.comp], h = m.hit, open = !!S.open[m.id];
+    var cls = "row" + (open ? " open" : "") + (m.res ? (h.x12 ? " ok" : " ko") : "") + (m.missing_result ? " missing" : "");
+    var small = m.res ? "final " + hitMark(h.x12) : (m.missing_result ? '<span class="warn" title="rezultatul lipsește din date">rez. lipsă</span>' : (withComp ? esc(c.short) : ""));
+    var score = m.res
+      ? '<b class="num">' + m.res.hg + "–" + m.res.ag + '</b><small class="num">prezis ' + esc(m.score.replace("-", "–")) + "</small>"
+      : '<b class="num">' + esc(m.score.replace("-", "–")) + '</b><small>scor probabil</small>';
+    var pk = "";
+    if (m.pick.main) pk += '<span class="pk main" title="' + esc(m.pick.main.text) + '"><b>' + esc(m.pick.main.code) + "</b> " + P(m.pick.main.p) + (m.res ? hitMark(h.main) : "") + "</span>";
+    else pk += '<span class="pk none">fără pronostic clar</span>';
+    if (m.pick.goals) pk += '<span class="pk"><b>' + esc(m.pick.goals.code) + "</b> " + P(m.pick.goals.p) + (m.res ? hitMark(h.goals) : "") + "</span>";
+    if (m.notable.length) { var n = m.notable[0]; pk += '<span class="pk odd" title="' + esc(n.text) + " · de obicei " + P(n.base) + '"><span class="ell">' + esc(n.text) + "</span> <b>" + P(n.p) + "</b></span>"; }
+    var out = '<article class="' + cls + '" data-id="' + esc(m.id) + '"><button class="rowmain" type="button" aria-expanded="' + open + '" data-more="' + esc(m.id) + '">' +
+      '<span class="rt num">' + esc(m.t || (m.res ? "FT" : "—")) + "<small>" + small + "</small></span>" +
+      '<span class="rteams"><span class="rteam"><b class="' + (m.pred === "H" ? "pr" : "") + '">' + esc(m.h.name) + "</b>" + formChips(m.h) + '</span><span class="rteam"><b class="' + (m.pred === "A" ? "pr" : "") + '">' + esc(m.a.name) + "</b>" + formChips(m.a) + "</span></span>" +
+      '<span class="rscore">' + score + "</span>" +
+      '<span class="rbar">' + pbar(m) + "</span>" +
+      '<span class="rpick">' + pk + "</span>" +
+      '<i class="chev" aria-hidden="true"></i></button>';
+    if (open) out += '<div class="rowx">' + metaLine(m, "rowmeta") + detail(m) + "</div>";
+    return out + "</article>";
+  }
+
+  function card(m) {
+    var c = COMP[m.comp], h = m.hit, open = !!S.open[m.id];
+    var badges = badgesOf(m);
+    var when = m.t ? m.t : (m.res ? "final" : "ora necunoscută");
+    var stage = stageOf(m);
+    var center = m.res
+      ? '<span class="big num">' + m.res.hg + "–" + m.res.ag + '</span><span class="cap">final</span><span class="pred num">prezis ' + esc(m.score.replace("-", "–")) + "</span>"
+      : '<span class="big num">' + esc(m.score.replace("-", "–")) + '</span><span class="cap">scor probabil<br>' + P1(m.score_p) + "</span>";
+    var picks = "";
+    if (m.pick.main) picks += '<span class="pk main"><b>' + esc(m.pick.main.text) + "</b> · " + P(m.pick.main.p) + (m.res ? hitMark(h.main) : "") + "</span>";
+    else picks += '<span class="pk none">fără pronostic 1X2 clar</span>';
+    if (m.pick.goals) picks += '<span class="pk"><b>' + esc(m.pick.goals.code) + "</b> · " + P(m.pick.goals.p) + (m.res ? hitMark(h.goals) : "") + "</span>";
+    m.notable.slice(0, 2).forEach(function (n) { picks += '<span class="pk odd" title="de obicei ' + P(n.base) + '">' + esc(n.text) + " · <b>" + P(n.p) + "</b> <span class=\"note\">(de obicei " + P(n.base) + ")</span></span>"; });
+    var html = '<article class="card' + (m.missing_result ? " missing" : "") + '" data-id="' + esc(m.id) + '">' +
+      '<div class="meta"><span><span class="tag">' + esc(c.short) + "</span>" + esc(c.label) + stage + " · " + esc(when) + '</span><span class="badges">' + badges + "</span></div>" +
+      '<div class="teams"><div class="team"><div class="nm">' + esc(m.h.name) + "</div>" + formChips(m.h) + '</div><div class="center">' + center + '</div><div class="team away"><div class="nm">' + esc(m.a.name) + "</div>" + formChips(m.a) + "</div></div>" +
+      pbar(m) + '<div class="picks">' + picks + '<button class="more" type="button" aria-expanded="' + open + '" data-more="' + esc(m.id) + '">' + (open ? "Ascunde" : "Detalii") + "</button></div>";
+    if (open) html += detail(m);
+    return html + "</article>";
+  }
+
+  function mini(label, p) { return '<div class="mini"><span>' + esc(label) + '</span><span class="t"><i style="width:' + Math.round(Math.min(p, 1) * 100) + '%"></i></span><span class="num">' + P(p) + "</span></div>"; }
+  var STB = { x: ' <span class="badge good" title="în primul unsprezece anunțat">titular</span>', b: ' <span class="badge" title="pe banca de rezerve anunțată: șansa lui e înmulțită cu 0,3 (ipoteză, nevalidată)">rezervă</span>', d: ' <span class="badge warn" title="incert (accidentare / suspendare neconfirmată)">incert</span>' };
+  function scorers(list) { return list.length ? list.map(function (s) { return '<div class="mini" style="grid-template-columns:1fr 40px"><span>' + esc(s.n) + (s.pen ? ' <span class="note">(11 m)</span>' : "") + (STB[s.st] || "") + '</span><span class="num" style="text-align:right">' + P(s.p) + "</span></div>"; }).join("") : '<span class="note">fără date despre marcatori</span>'; }
+  function lastList(t) {
+    if (!t.last5.length) return '<span class="note">fără meciuri în date</span>';
+    return '<div class="last">' + t.last5.map(function (g) { return '<div><span class="fm ' + g.r + '">' + ({ W: "V", D: "E", L: "Î" })[g.r] + "</span><span>" + (g.v === "H" ? "acasă" : "deplasare") + " cu " + esc(g.o) + '</span><span class="num">' + esc(g.s) + "</span></div>"; }).join("") + "</div>";
+  }
+  function nf(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0"); }
+  function sg(x, d) { return (x > 0 ? "+" : (x < 0 ? "−" : "")) + Math.abs(x * 100).toFixed(d == null ? 1 : d).replace(".", ",") + " p.p."; }
+  function g2(x) { return x == null ? "—" : x.toFixed(2).replace(".", ","); }
+  function wdl(s) { return s ? s.w + "-" + s.d + "-" + s.l + (s.n < 10 ? " <small>(" + s.n + " j.)</small>" : "") : "—"; }
+  function tbl(t) { return t ? "<b>loc " + t.pos + "/" + t.of + "</b><br><small>" + t.pts + " pct · " + t.gp + " j.</small>" : "—"; }
+  function statsSection(m) {
+    var a = m.h, b = m.a;
+    if (!a.st && !b.st) return "";
+    function row(lab, f) { return "<tr><td>" + lab + '</td><td class="n num">' + f(a) + '</td><td class="n num">' + f(b) + "</td></tr>"; }
+    var h = '<section><h4>Statistici pe echipă</h4><table class="stt"><tr><th></th><th class="n">' + esc(a.name) + '</th><th class="n">' + esc(b.name) + "</th></tr>";
+    if (a.tb || b.tb) h += row("Clasament", function (t) { return tbl(t.tb); });
+    h += row("Ultimele 10 (V-E-Î)", function (t) { return wdl(t.st); });
+    h += row("Goluri date / meci", function (t) { return t.st ? g2(t.st.gf) : "—"; });
+    h += row("Primite / meci", function (t) { return t.st ? g2(t.st.ga) : "—"; });
+    h += row("Fără gol primit", function (t) { return t.st ? P(t.st.cs) : "—"; });
+    h += row("Ambele marchează", function (t) { return t.st ? P(t.st.btts) : "—"; });
+    h += row("Peste 2.5 goluri", function (t) { return t.st ? P(t.st.o25) : "—"; });
+    h += row("Pe teren (V-E-Î)", function (t) { return wdl(t.sv); });
+    h += row("Pe teren (date–primite)", function (t) { return t.sv ? g2(t.sv.gf) + "–" + g2(t.sv.ga) : "—"; });
+    return h + '</table><div class="note" style="margin-top:4px">Din ultimele 10 meciuri ale fiecărei echipe înainte de acest meci (toate competițiile din date); «pe teren» = ultimele 10 ale ' + esc(a.name) + " acasă și ale " + esc(b.name) + " în deplasare. Clasamentul e calculat din rezultatele din date (fără penalizări); pentru cupe nu există.</div></section>";
+  }
+  function mktSection(m) {
+    var k = m.mkt;
+    if (!k) return "";
+    var MK = META.market || {}, B = MK.benchmark, lab = ["1", "X", "2"], rows = "", pm = m.pm || m.p;
+    for (var i = 0; i < 3; i++) {
+      var d = pm[i] - k.p[i];
+      rows += "<tr><td><b>" + lab[i] + '</b></td><td class="r num">' + k.o[i].toFixed(2) + '</td><td class="r num">' + (m.base === "market" ? "<b>" + P(k.p[i]) + "</b>" : P(k.p[i])) + '</td><td class="r num">' + (m.base === "market" ? P(pm[i]) : "<b>" + P(pm[i]) + "</b>") + '</td><td class="r num">' + sg(d, 1) + "</td></tr>";
+    }
+    var h = '<section><h4>Față de piață</h4><table class="mk"><tr><th>Rezultat</th><th class="r">Cotă</th><th class="r">Piață</th><th class="r">Model</th><th class="r">Dif.</th></tr>' + rows + "</table>" +
+      '<div class="note" style="margin-top:4px">Cotă = ' + esc(k.src) + ", înainte de meci. Piață = cota fără marjă, ca probabilitate. Model = modelul singur, fără cote. Dif. = model − piață.</div>";
+    var mo = m.pmo != null ? m.pmo : m.ov.o25;
+    if (k.po != null) h += '<div class="note" style="margin-top:4px">Peste 2.5: cotă ' + k.ou[0].toFixed(2) + " (Sub " + k.ou[1].toFixed(2) + ") · piață " + (m.base === "market" ? "<b>" + P(k.po) + "</b>" : P(k.po)) + " · model " + (m.base === "market" ? P(mo) : "<b>" + P(mo) + "</b>") + " (" + sg(mo - k.po, 1) + ")</div>";
+    h += '<div class="note">Marja casei la 1X2: ' + (k.m * 100).toFixed(1).replace(".", ",") + "%.</div>";
+    h += '<div class="note">' + (B && B.d_ll && B.d_ll.ci && B.d_ll.ci[0] > 0
+      ? "Când modelul și piața nu cad de acord, să nu pleci de la ideea că modelul are dreptate: pe " + nf(B.n_test) + " meciuri de campionat (" + esc(B.seasons[0]) + "…" + esc(B.seasons[1]) + ") piața a fost mai bună (log-loss " + B.market.ll.toFixed(3) + " față de " + B.model.ll.toFixed(3) + "). Vezi Istoric → Față de piață."
+      : "Vezi Istoric → Față de piață pentru cât de bun e modelul față de cote.") + "</div></section>";
+    return h;
+  }
+  /* ---------- compară cu cotele tale (Betano / Bet365) ---------- */
+  function devigN(o, method) {
+    var q = o.map(function (x) { return 1 / x; }), s = q.reduce(function (a, b) { return a + b; }, 0);
+    if (method === "power" && s > 1) {
+      var lo = 1, hi = 30, i, k, t;
+      for (i = 0; i < 80; i++) { k = (lo + hi) / 2; t = q.reduce(function (a, b) { return a + Math.pow(b, k); }, 0); if (t > 1) lo = k; else hi = k; }
+      k = (lo + hi) / 2; q = q.map(function (x) { return Math.pow(x, k); }); s = q.reduce(function (a, b) { return a + b; }, 0);
+    }
+    return q.map(function (x) { return x / s; });
+  }
+  function gapIdx(G, g) { for (var i = 0; i < G.labels.length; i++) if (g > G.bins[i] && g <= G.bins[i + 1]) return i; return g <= G.bins[0] ? 0 : G.labels.length - 1; }
+  function numv(s) { var v = parseFloat(String(s == null ? "" : s).replace(",", ".")); return v > 1 ? v : NaN; }
+  function roiTxt(c) { return c ? "<b>" + pc(c.roi) + "</b> <small>[" + pc(c.ci[0]) + "; " + pc(c.ci[1]) + "] · " + nf(c.n) + " pariuri</small>" : "<small>prea puține cazuri</small>"; }
+  function cmpOut(m, vals) {
+    var B = META.market && META.market.benchmark, G = B && B.gap, o3 = [numv(vals[0]), numv(vals[1]), numv(vals[2])], lab = ["1", "X", "2"], kind = COMP[m.comp].kind, h = "";
+    if (o3.some(isNaN)) return vals.slice(0, 3).some(function (v) { return v; }) ? '<div class="note">Scrie cele trei cote 1, X, 2 (numere zecimale, peste 1) ca să le pot compara.</div>' : "";
+    var q = devigN(o3, G && G.method || "proportional"), mg = o3.reduce(function (a, x) { return a + 1 / x; }, 0) - 1, mp = m.pm || m.p, mo25 = m.pmo != null ? m.pmo : m.ov.o25;
+    h += '<div class="note">Marja casei la 1X2: <b>' + (mg * 100).toFixed(1).replace(".", ",") + "%</b>. Chiar dacă modelul ar fi perfect, un pariu la întâmplare pierde în medie cam atât.</div>";
+    var rows = "", lis = "", best = -1, bg = -9;
+    for (var i = 0; i < 3; i++) {
+      var d = mp[i] - q[i], c = G ? G.x12.verdict[gapIdx(G, d)] : null, ev = mp[i] * o3[i] - 1;
+      if (d > bg) { bg = d; best = i; }
+      rows += "<tr><td><b>" + lab[i] + '</b></td><td class="n num">' + o3[i].toFixed(2) + '</td><td class="n num">' + P(q[i]) + '</td><td class="n num"><b>' + P(mp[i]) + '</b></td><td class="n num">' + sg(d, 1) + "</td></tr>";
+      lis += "<li><b>" + lab[i] + "</b>: cota corectă după model " + odds(mp[i]) + ", deci «valoare» " + (ev >= 0 ? "+" : "−") + Math.abs(ev * 100).toFixed(0) + "% din miză, <i>doar dacă modelul are dreptate</i>" +
+        (G ? ". Istoric la o diferență din intervalul «" + esc(G.labels[gapIdx(G, d)]) + "», verdict: " + roiTxt(c) + (G.x12.select[gapIdx(G, d)] ? "; perioada de alegere: <b>" + pc(G.x12.select[gapIdx(G, d)].roi) + "</b> <small>(" + nf(G.x12.select[gapIdx(G, d)].n) + " pariuri)</small>" : "") : "") + "</li>";
+    }
+    h += '<table class="cmp"><tr><th>Rez.</th><th class="n">Cota ta</th><th class="n">Piață</th><th class="n">Model</th><th class="n">Dif.</th></tr>' + rows + '</table><ul class="cmpl">' + lis + "</ul>";
+    if (m.mkt) {
+      var vr = "";
+      for (var j = 0; j < 3; j++) { var evm = m.mkt.p[j] * o3[j] - 1; vr += "<tr><td><b>" + lab[j] + '</b></td><td class="n num">' + o3[j].toFixed(2) + '</td><td class="n num">' + odds(m.mkt.p[j]) + '</td><td class="n num"><b>' + (evm >= 0 ? "+" : "−") + Math.abs(evm * 100).toFixed(1).replace(".", ",") + "%</b></td></tr>"; }
+      h += '<div class="note" style="margin-top:6px"><b>Cota ta față de piața mea</b> (' + esc(m.mkt.src) + "): cota corectă a pieței = 1 ÷ probabilitatea ei fără marjă. Un procent pozitiv înseamnă că la casa ta cota e mai mare decât cea corectă după piață: e comparația de prețuri între case, nu o predicție a modelului.</div>" +
+        '<table class="cmp"><tr><th>Rez.</th><th class="n">Cota ta</th><th class="n">Cota corectă a pieței</th><th class="n">Față de piață</th></tr>' + vr + "</table>" +
+        '<div class="note">Cotele pieței pot fi mai vechi decât ale tale' + (m.mkt.asof ? " (ale mele sunt din " + esc(String(m.mkt.asof).replace("T", " ")) + ")" : "") + ": o diferență mare e adesea doar o cotă care s-a mișcat. Nu am măsurat dacă asemenea diferențe aduc profit.</div>";
+    }
+    if (G) {
+      var ix = gapIdx(G, bg), cv = G.x12.verdict[ix], cs = G.x12.select[ix];
+      var pos = function (c) { return !!(c && c.ci[0] > 0); }, neg = function (c) { return !!(c && c.ci[1] < 0); };
+      h += '<div class="note"><b>Cea mai mare diferență în favoarea cotei tale: ' + lab[best] + " (" + sg(bg, 1) + ").</b> În campionate, pariurile cu o diferență în intervalul «" + esc(G.labels[ix]) + "» au avut " +
+        (cv ? "în perioada de verdict ROI " + pc(cv.roi) + " (" + nf(cv.n) + " pariuri)" : "prea puține cazuri în verdict") + (cs ? " și " + pc(cs.roi) + " în perioada de alegere (" + nf(cs.n) + ")" : "") + ". " +
+        (neg(cv) ? "Intervalul de încredere e sub zero: <b>în medie a fost pierdere.</b>" : (pos(cv) && pos(cs) ? "Pozitiv în ambele perioade; tot nu e o garanție." : (pos(cv) ? "Pozitiv doar în verdict, nu și în perioada de alegere: <b>nu e un semnal demonstrat.</b>" : "Intervalul include zero: <b>nu se poate distinge de zero.</b>"))) + "</div>";
+      if (G.reg && G.reg.verdict && G.reg.verdict.b2 != null) h += '<div class="note">Pe tot setul: când modelul se abate de la cote, ' + (G.reg.verdict.ci2[1] < 0 ? "<b>piața a avut mai des dreptate decât modelul</b>" : "nu pot spune cine are dreptate") + " (coeficient al diferenței " + G.reg.verdict.b2.toFixed(2).replace(".", ",") + " [" + G.reg.verdict.ci2[0].toFixed(2).replace(".", ",") + "; " + G.reg.verdict.ci2[1].toFixed(2).replace(".", ",") + "]; 0 = diferența nu adaugă nimic).</div>";
+    }
+    var ov = numv(vals[3]), un = numv(vals[4]);
+    if (!isNaN(ov) && !isNaN(un) && m.ov) {
+      var qo = devigN([ov, un], G && G.method || "proportional")[0], go = mo25 - qo, side = go >= 0 ? "over" : "under", gg = Math.abs(go), key = side + "_" + (gg >= 0.06 ? 6 : (gg >= 0.03 ? 3 : 0)), cu = G && G.ou && G.ou[key] ? G.ou[key].verdict : null;
+      h += '<div class="note">Peste 2.5: cotă ' + ov.toFixed(2) + " (Sub " + un.toFixed(2) + ") · piață " + P(qo) + " · model <b>" + P(mo25) + "</b> (" + sg(go, 1) + ")." +
+        (cu ? " Istoric la Peste/Sub 2.5, pariuri pe " + (side === "over" ? "Peste" : "Sub") + " când modelul era " + (gg >= 0.03 ? "cu cel puțin " + (gg >= 0.06 ? 6 : 3) + " p.p. peste piață" : "de acord cu piața sau peste ea") + ": ROI " + roiTxt(cu) + "." : "") + "</div>";
+    }
+    if (kind !== "league") h += '<div class="note">Istoricul de mai sus vine din campionatele mari; pentru cupele europene nu am cote istorice, deci nu l-am putut măsura acolo.</div>';
+    h += '<div class="note">Pentru alte piețe (peste 3,5 goluri, ambele marchează, scor exact, marcatori) nu am cote istorice: nu pot spune dacă o diferență față de Betano e semnal sau zgomot.</div>';
+    return h;
+  }
+  function cmpSection(m) {
+    var saved = (store("cmp") || {})[m.id] || [];
+    function inp(i, l, ph) { return '<label>' + l + ' <input type="text" inputmode="decimal" data-i="' + i + '" placeholder="' + ph + '" value="' + esc(saved[i] || "") + '" aria-label="Cota ' + esc(l) + '"></label>'; }
+    return '<section class="cmpbox" data-mid="' + esc(m.id) + '"><h4>Compară cu Betano / Bet365</h4>' +
+      '<div class="note">Scrie cotele casei (zecimale). Scot marja, compar cu modelul și arăt ce s-a întâmplat istoric la o diferență la fel de mare.</div>' +
+      '<div class="cmpin">' + inp(0, "1", "2.10") + inp(1, "X", "3.40") + inp(2, "2", "3.50") + "</div>" +
+      '<div class="cmpin">' + inp(3, "Peste 2.5", "1.85") + inp(4, "Sub 2.5", "1.95") + "</div>" +
+      '<div class="cmpout">' + cmpOut(m, saved) + "</div></section>";
+  }
+  function baseNote(m) {
+    var B = (META.market || {}).base || {}, pm = m.pm || m.p, w = B.w_model || 0, kind = COMP[m.comp].kind;
+    if (m.base === "market") {
+      return '<div class="note basenote"><b>Bază: piața.</b> Probabilitățile din această fișă (1X2, scor, Peste/Sub, marcatori) pornesc de la cotele casei, cu marja scoasă; modelul singur ar fi zis 1 ' + P(pm[0]) + " · X " + P(pm[1]) + " · 2 " + P(pm[2]) + ". " +
+        (w === 0 ? "Ponderea modelului în amestec: 0: în testul din campionate modelul n-a adăugat nimic peste cote." : "Ponderea modelului în amestec: " + String(w).replace(".", ",") + (B.w_measured ? " (aleasă pe date vechi)." : " (setată manual).")) +
+        (kind !== "league" && B.w_measured ? " Pentru cupe ponderea e preluată din campionate: n-am cote istorice acolo, deci n-am putut-o măsura." : "") + "</div>";
+    }
+    return B.on ? '<div class="note basenote"><b>Bază: modelul.</b> Nu am cote pentru acest meci' + (kind !== "league" && !(META.market.odds_api) ? " (fără cheia The Odds API, cupele nu au cote)" : "") + ": probabilitățile vin din model, care în testul din campionate nu a bătut piața.</div>" : "";
+  }
+  var OUTK = { out: "accidentat", susp: "suspendat", doubt: "incert" };
+  function availSide(name, s) {
+    var h = '<div class="note"><b>' + esc(name) + "</b>" + (s.f ? " · " + esc(s.f) : "") + "</div>";
+    h += s.xi.length ? '<div class="avxi">' + s.xi.map(esc).join(" · ") + "</div>" : "";
+    h += s.o.length ? '<div class="avout">' + s.o.map(function (o) { return '<span class="badge ' + (o[1] === "doubt" ? "warn" : "bad") + '">' + esc(o[0]) + " · " + (OUTK[o[1]] || "absent") + (o[2] && o[1] !== "susp" ? " (" + esc(o[2]) + ")" : "") + "</span>"; }).join(" ") + "</div>" : "";
+    h += s.rm.length ? '<div class="note">Scoși din tabelul de marcatori: ' + s.rm.map(esc).join(", ") + ".</div>" : "";
+    return h;
+  }
+  function availSection(m) {
+    var A = m.av;
+    if (!A) return "";
+    var any = A.lu || A.h.o.length || A.a.o.length;
+    return "<section><h4>Loturi de start și absenți</h4>" +
+      (A.lu ? "" : '<div class="note">Lotul de start nu e încă anunțat (apare de obicei cu 20–40 de minute înainte de meci' + (any ? "" : "; până atunci nu am nici absenți raportați pentru acest meci") + ").</div>") +
+      (any ? availSide(m.h.name, A.h) + availSide(m.a.name, A.a) : "") +
+      '<div class="note" style="margin-top:4px">Informația se afișează și scoate absenții confirmați din tabelul de marcatori, dar <b>nu schimbă probabilitățile 1X2 / Peste-Sub</b>: într-un test pe 1135 de meciuri de Premier League, lipsa titularilor n-a adăugat nimic peste cotele casei (README 8.21). Sursa: API-Football' + (A.asof ? ", la " + esc(String(A.asof).replace("T", " ")) : "") + ".</div></section>";
+  }
+  function detail(m) {
+    var c = COMP[m.comp], h = "";
+    h += '<div class="detail">';
+    if (m.warn.length) h += '<div class="warnbox">' + m.warn.map(function (w) { return "<div>" + esc(w) + "</div>"; }).join("") + "</div>";
+    h += baseNote(m);
+    h += "<section><h4>Piețe de goluri</h4>" +
+      '<div class="note" style="margin-bottom:4px">Goluri așteptate: <b class="num">' + m.xg[0].toFixed(2) + "</b> – <b class=\"num\">" + m.xg[1].toFixed(2) + "</b></div>" +
+      mini("Peste 1.5", m.ov.o15) + mini("Peste 2.5", m.ov.o25) + mini("Peste 3.5", m.ov.o35) + mini("Ambele marchează", m.ov.btts) +
+      '<div class="note" style="margin-top:4px">Dublă șansă: 1X ' + P(m.dc[0]) + " · X2 " + P(m.dc[1]) + " · 12 " + P(m.dc[2]) + "</div>" +
+      '<div class="note">Cote corecte (fără marjă): 1 ' + odds(m.p[0]) + " · X " + odds(m.p[1]) + " · 2 " + odds(m.p[2]) + "</div></section>";
+    h += availSection(m);
+    h += "<section><h4>Cine ar putea marca</h4><div class=\"note\">" + esc(m.h.name) + "</div>" + scorers(m.scorers.h) + '<div class="note" style="margin-top:6px">' + esc(m.a.name) + "</div>" + scorers(m.scorers.a) +
+      '<div class="note" style="margin-top:4px">Cel mai probabil marcator din fiecare echipă; ' + (m.av ? "absenții confirmați de API-Football sunt scoși, titularii anunțați au bifa «titular»: un marcator fără bifă când lotul e anunțat poate fi pe bancă, în afara lotului sau scris altfel în API." : "nu știu titularii și accidentările (dacă nu ai cheia API-Football).") + "</div></section>";
+    h += "<section><h4>Ultimele 5</h4><div class=\"note\">" + esc(m.h.name) + " · " + m.h.pts + " pct</div>" + lastList(m.h) + '<div class="note" style="margin-top:6px">' + esc(m.a.name) + " · " + m.a.pts + " pct</div>" + lastList(m.a) + "</section>";
+    h += statsSection(m) + mktSection(m) + cmpSection(m);
+    var hh = m.h2h;
+    h += "<section><h4>Meciuri directe</h4>" + (hh.n ? '<div class="note">' + hh.n + " meciuri în date: " + esc(m.h.name) + " " + hh.hw + " victorii · egaluri: " + hh.d + " · " + esc(m.a.name) + " " + hh.aw + " victorii</div>" +
+      '<div class="last" style="margin-top:4px">' + hh.recent.map(function (r) { return '<div style="grid-template-columns:52px 1fr auto"><span class="note num">' + esc(sdate(r.d)) + "</span><span>" + esc(r.home) + " (gazdă)</span><span class=\"num\">" + esc(r.s) + "</span></div>"; }).join("") + "</div>" : '<span class="note">nu s-au întâlnit în datele mele</span>') + "</section>";
+    h += "<section><h4>Evenimente neobișnuite</h4>" + (m.notable.length ? '<table><tr><th>Eveniment</th><th class="r">Prob.</th><th class="r">Cotă corectă</th><th class="r">De obicei</th></tr>' + m.notable.map(function (n) { return "<tr><td>" + esc(n.text) + '</td><td class="r num"><b>' + P(n.p) + '</b></td><td class="r num">' + odds(n.p) + '</td><td class="r num">' + P(n.base) + "</td></tr>"; }).join("") + "</table>" +
+      '<div class="note" style="margin-top:4px">Alese ca fiind cele mai mari față de cât de des se întâmplă de obicei în ' + esc(c.kind === "league" ? "acest campionat" : "această competiție") + '. Nu sunt siguranțe: chiar și ele ies, de regulă, sub jumătate din cazuri.</div>'
+      : '<span class="note">Niciun eveniment nu e cu cel puțin 25% mai probabil decât de obicei: meciul seamănă cu media competiției.</span>') + "</section>";
+    h += "<section><h4>Scoruri exacte și total goluri</h4><table><tr><th>Scor</th><th class=\"r\">Prob.</th><th class=\"r\">Cotă corectă</th></tr>" +
+      m.top_scores.map(function (s) { return "<tr><td class=\"num\"><b>" + s[0] + "–" + s[1] + '</b></td><td class="r num">' + P1(s[2]) + '</td><td class="r num">' + odds(s[2]) + "</td></tr>"; }).join("") + "</table>" +
+      '<div style="margin-top:6px">' + ["0 goluri", "1 gol", "2 goluri", "3 goluri", "4 goluri", "5+ goluri"].map(function (l, i) { return mini(l, m.tdist[i]); }).join("") + "</div>" +
+      '<div class="note">Nici cel mai probabil scor nu are mai mult de ~10–15% șanse.</div></section>';
+    if (m.res) {
+      var x = m.hit, rows = [["Rezultat 1X2", x.x12, "prezis " + ({ H: "1", D: "X", A: "2" })[m.pred] + ", a fost " + ({ H: "1", D: "X", A: "2" })[m.res.r]], ["Scor exact", x.score, "prezis " + m.score + ", a fost " + m.res.hg + "-" + m.res.ag],
+        ["Peste/Sub 2.5", x.o25, (m.ov.o25 > .5 ? "Peste" : "Sub") + " 2.5 prezis"], ["Ambele marchează", x.btts, (m.ov.btts > .5 ? "Da" : "Nu") + " prezis"]];
+      if (m.pick.main) rows.push(["Pronostic principal", x.main, m.pick.main.text]);
+      if (m.pick.goals) rows.push(["Pronostic goluri", x.goals, m.pick.goals.code]);
+      h += "<section><h4>Predicție vs rezultat</h4>" + (m.asof ? "" : '<div class="note">Predicția nu e «din trecut» pentru acest meci.</div>') + '<table>' + rows.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td><span class="badge ' + (r[1] ? "good" : "bad") + '">' + (r[1] ? "✓" : "✕") + "</span></td><td class=\"note\">" + esc(r[2]) + "</td></tr>"; }).join("") + "</table></section>";
+    }
+    h += '<div class="note" style="grid-column:1/-1">Încredere ' + P(m.conf) + " → " + esc(m.conf_label) + ". Elo: " + esc(m.h.name) + " " + Math.round(m.elo[0]) + " · " + esc(m.a.name) + " " + Math.round(m.elo[1]) + ".</div>";
+    return h + "</div>";
+  }
+
+  /* ---------- ziua ---------- */
+  function sorted(ms) {
+    var a = ms.slice();
+    if (S.sort === "conf") a.sort(function (x, y) { return y.conf - x.conf; });
+    else if (S.sort === "odd") a.sort(function (x, y) { return topLift(y) - topLift(x); });
+    else a.sort(function (x, y) { return (x.t || "99:99") < (y.t || "99:99") ? -1 : ((x.t || "99:99") > (y.t || "99:99") ? 1 : 0); });
+    return a;
+  }
+  function renderCompChips(ms) {
+    var cnt = {}; ms.forEach(function (m) { cnt[m.comp] = (cnt[m.comp] || 0) + 1; });
+    var h = ""; META.competitions.forEach(function (c) { if (!cnt[c.key]) return; h += '<button class="chip" data-comp="' + c.key + '" aria-pressed="' + !!S.comps[c.key] + '">' + esc(c.label) + "<small>" + cnt[c.key] + "</small></button>"; });
+    document.getElementById("comps").innerHTML = h;
+  }
+  function nmeci(n) { return n === 1 ? "1 meci" : n + " meciuri"; }
+  function fact(k, v) { return '<div class="fact"><div class="k">' + k + '</div><div class="v">' + v + "</div></div>"; }
+  function renderDay() {
+    var el = document.getElementById("day");
+    if (!S.day) { el.innerHTML = '<div class="empty">Nu am niciun meci în date.</div>'; document.getElementById("comps").innerHTML = ""; return; }
+    var all = dayMatches(S.day);
+    renderCompChips(all);
+    var ms = all.filter(active); if (S.onlyPicks) ms = ms.filter(hasPick);
+    var pl = ms.filter(function (m) { return m.res; }), up = ms.filter(function (m) { return !m.res && !m.missing_result; }), miss = ms.filter(function (m) { return m.missing_result; });
+    var sub = nmeci(ms.length);
+    if (pl.length) sub += " · " + pl.length + " jucate"; if (up.length) sub += " · " + up.length + " de jucat"; if (miss.length) sub += " · " + miss.length + " fără rezultat în date";
+    var h = '<div class="dayhead"><h2>' + esc(dlabel(S.day)) + '</h2><span class="sub">' + esc(sub) + "</span></div>";
+    if (ms.length) {
+      var f = "";
+      var fav = ms.slice().sort(function (a, b) { return Math.max(b.p[0], b.p[2]) - Math.max(a.p[0], a.p[2]); })[0];
+      var fv = fav.p[0] >= fav.p[2] ? fav.h.name : fav.a.name;
+      f += fact("Cel mai clar favorit", esc(fv) + " <small>" + P(Math.max(fav.p[0], fav.p[2])) + " · " + esc(fav.h.name) + " – " + esc(fav.a.name) + "</small>");
+      var gol = ms.slice().sort(function (a, b) { return (b.xg[0] + b.xg[1]) - (a.xg[0] + a.xg[1]); })[0];
+      f += fact("Cele mai multe goluri așteptate", (gol.xg[0] + gol.xg[1]).toFixed(2) + " <small>" + esc(gol.h.name) + " – " + esc(gol.a.name) + "</small>");
+      var od = ms.filter(function (m) { return m.notable.length; }).sort(function (a, b) { return topLift(b) - topLift(a); })[0];
+      if (od) f += fact("Cel mai neobișnuit eveniment", P(od.notable[0].p) + " <small>" + esc(od.notable[0].text) + " (de obicei " + P(od.notable[0].base) + ")</small>");
+      if (pl.length) { var ok = pl.filter(function (m) { return m.hit && m.hit.x12; }).length; f += fact("Ziua asta, 1X2 corect", ok + " din " + pl.length + " <small>" + P(ok / pl.length) + "</small>"); }
+      h += '<div class="facts">' + f + "</div>";
+      var byC = {}; sorted(ms).forEach(function (m) { (byC[m.comp] = byC[m.comp] || []).push(m); });
+      var order = S.sort === "time" ? META.competitions.map(function (c) { return c.key; }).filter(function (k) { return byC[k]; }) : ["__all"];
+      order.forEach(function (k) {
+        var list = k === "__all" ? sorted(ms) : byC[k];
+        h += '<div class="group">' + (k === "__all" ? "" : "<h3>" + esc(COMP[k].label) + "<span>" + nmeci(list.length) + "</span></h3>");
+        if (S.view === "list") { h += '<div class="rows">'; list.forEach(function (m) { h += row(m, k === "__all"); }); h += "</div>"; }
+        else list.forEach(function (m) { h += card(m); });
+        h += "</div>";
+      });
+    } else {
+      var alt = days.filter(function (d) { return d !== S.day; }).sort(function (a, b) { return Math.abs(pd(a) - pd(S.day)) - Math.abs(pd(b) - pd(S.day)); })[0];
+      h += '<div class="empty">' + (all.length ? "Niciun meci nu trece de filtrele alese." : "Nicio zi fără meciuri aici.") + (alt && !all.length ? ' <button class="link" data-d="' + alt + '">Mergi la ' + esc(dlabel(alt)) + "</button>" : "") + "</div>";
+    }
+    el.innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll("#view button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === S.view)); });
+    document.getElementById("toggleall").textContent = ms.length && ms.every(function (m) { return S.open[m.id]; }) ? "Ascunde toate" : "Deschide toate";
+  }
+
+  /* ---------- bannere, acuratețe, despre ---------- */
+  function ageTxt(hours) { return hours < 1 ? "mai puțin de o oră" : (hours < 48 ? Math.round(hours) + (Math.round(hours) === 1 ? " oră" : " ore") : Math.round(hours / 24) + " zile"); }
+  function pageAge() { var t = META.generated_utc ? Date.parse(META.generated_utc) : NaN; return isNaN(t) ? null : Math.max(0, (Date.now() - t) / 36e5); }
+  function renderBanners() {
+    var h = "", have = {}; ALL.forEach(function (m) { have[m.comp] = 1; });
+    var age = pageAge();
+    if (age != null && age > 12) h += '<details class="banner"><summary><span><b>Pagina nu e proaspătă</b> · a fost generată acum ' + esc(ageTxt(age)) + '</span><span class="more-i">detalii</span></summary><div class="bd"><div>Meciurile și rezultatele apărute de atunci nu sunt aici, iar propunerile de pariuri sunt cele de la generare. Pagina se actualizează doar când rulează generatorul: din Colab, sau automat în fiecare zi dacă ai pus-o pe GitHub Pages cu fluxul din arhivă (README, «Actualizare automată»).</div></div></details>';
+    var EF = META.euro_fetch;
+    if (EF && (!EF.ok || EF.to_add || EF.needs_review || EF.conflicts || EF.missing)) {
+      var pr = [];
+      if (!EF.ok) pr.push("actualizarea automată de la ESPN n-a mers" + (EF.errors ? " (" + EF.errors + " erori de rețea)" : "") + (EF.notes && EF.notes.length ? ": " + EF.notes.join("; ") : ""));
+      if (EF.missing) pr.push(nm(EF.missing, "meci din trecut fără scor", "meciuri din trecut fără scor") + " în CSV-ul european");
+      if (EF.to_add) pr.push(nm(EF.to_add, "meci de la ESPN care nu e în CSV", "meciuri de la ESPN care nu sunt în CSV") + " (de adăugat de mână)");
+      if (EF.needs_review) pr.push(nm(EF.needs_review, "meci terminat cu prelungiri/penalty-uri", "meciuri terminate cu prelungiri/penalty-uri") + ": scorul de la 90 de minute trebuie pus de mână");
+      if (EF.conflicts) pr.push(nm(EF.conflicts, "scor diferit între CSV și sursă", "scoruri diferite între CSV și sursă") + " (am păstrat CSV-ul)");
+      h += '<details class="banner"><summary><span><b>Europa / Conference League: verifică datele</b> · ' + esc(pr[0]) + '</span><span class="more-i">detalii</span></summary><div class="bd">' +
+        pr.map(function (x) { return "<div>" + esc(x) + ".</div>"; }).join("") + "<div>Jurnalul rulării (Colab sau GitHub Actions) spune exact care meciuri; cele europene vin din europa.csv (README 8.19).</div></div></details>";
+    }
+    var bad = META.freshness.filter(function (f) { return f.level !== "ok" && have[f.comp]; });
+    var none = META.competitions.filter(function (c) { return !have[c.key]; }).map(function (c) { return c.label; });
+    var noneTxt = none.length ? "<div>Fără meciuri în această perioadă pentru: " + esc(none.join(", ")) + ". Sursa gratuită de programe nu le are (sau n-au meciuri în interval).</div>" : "";
+    if (bad.length) {
+      var late = bad.filter(function (f) { return f.last; }), groups = {};
+      late.forEach(function (f) { var k = f.last + "|" + f.days; (groups[k] = groups[k] || { f: f, names: [] }).names.push(f.label); });
+      var keys = Object.keys(groups), parts = keys.map(function (k) { var g = groups[k]; return esc(g.names.join(", ")) + ": ultimul rezultat din date e " + esc(sdate(g.f.last)) + " (" + g.f.days + " zile în urmă)"; });
+      var short = keys.length === 1 ? "ultimul rezultat din date: " + sdate(groups[keys[0]].f.last) + " (" + groups[keys[0]].f.days + " zile în urmă)" : late.length + " competiții cu rezultate vechi";
+      h += '<details class="banner"><summary><span><b>Datele nu sunt la zi</b> · ' + esc(short) + '</span><span class="more-i">detalii</span></summary><div class="bd"><div>' + parts.join("; ") +
+        ".</div><div>Meciurile de după au predicții făcute cu ratinguri și formă vechi, deci sunt mai puțin precise decât cifrele din secțiunea de acuratețe. Rulează generatorul cu rezultate proaspete (vezi README, «Pas cu pas») ca să le actualizezi.</div>" + noneTxt + "</div></details>";
+    } else if (none.length) {
+      h += '<details class="banner info"><summary><span><b>Fără meciuri</b> pentru ' + none.length + (none.length === 1 ? " competiție" : " competiții") + '</span><span class="more-i">detalii</span></summary><div class="bd">' + noneTxt + "</div></details>";
+    }
+    document.getElementById("banners").innerHTML = h;
+  }
+  function tcell(k, v, s) { return '<div class="tcell"><div class="k">' + k + '</div><div class="v num">' + v + '</div><div class="s">' + s + "</div></div>"; }
+  function rate(list) { var v = list.filter(function (x) { return x != null; }); return { n: v.length, k: v.filter(Boolean).length }; }
+  function renderTrack() {
+    var ms = ALL.filter(function (m) { return m.res && m.asof && active(m); });
+    var h = '<h2 id="trk-h">Cât a nimerit până acum</h2>';
+    if (!ms.length) { document.getElementById("track").innerHTML = h + '<div class="note">Nu am meciuri jucate în fereastra afișată.</div>'; return; }
+    var x12 = rate(ms.map(function (m) { return m.hit.x12; })), home = ms.filter(function (m) { return m.res.hg > m.res.ag; }).length;
+    var main = rate(ms.map(function (m) { return m.hit.main; })), goals = rate(ms.map(function (m) { return m.hit.goals; })), sc = rate(ms.map(function (m) { return m.hit.score; })), o25 = rate(ms.map(function (m) { return m.hit.o25; }));
+    var ci = wilson(x12.k, x12.n);
+    var from = ms.reduce(function (a, m) { return m.date < a ? m.date : a; }, ms[0].date), to = ms.reduce(function (a, m) { return m.date > a ? m.date : a; }, ms[0].date);
+    h += '<div class="note">Meciuri jucate între ' + esc(sdate(from)) + " și " + esc(sdate(to)) + ", prezise «ca din trecut»: modelul nu a văzut rezultatul înainte să-l prezică" + (Object.keys(S.comps).some(function (k) { return S.comps[k]; }) ? " (filtrat pe competițiile alese)" : "") + ".</div>";
+    h += '<div class="tgrid">' + tcell("Rezultat 1X2 corect", P1(x12.k / x12.n), x12.k + " din " + x12.n + (ci ? " · interval 95%: " + P(ci[0]) + "–" + P(ci[1]) : "")) +
+      tcell("Dacă pariai mereu gazda", P1(home / ms.length), "diferența dintre cele două arată cât adaugă modelul") +
+      (main.n ? tcell("Pronostic 1 / 2 / 1X / X2", P1(main.k / main.n), main.k + " din " + main.n + " meciuri cu pronostic") : "") +
+      (goals.n ? tcell("Pronostic goluri", P1(goals.k / goals.n), goals.k + " din " + goals.n) : "") +
+      tcell("Peste/Sub 2.5 (partea >50%)", P1(o25.k / o25.n), o25.k + " din " + o25.n) + tcell("Scor exact", P1(sc.k / sc.n), sc.k + " din " + sc.n + " · normal: ~10–13%") + "</div>";
+    h += '<div class="note">Cu puține meciuri, procentele sar mult de la o săptămână la alta; intervalul de încredere arată cât de mult. Pentru 1X2, mai multe sute de meciuri sunt necesare ca să vezi diferența față de «mereu gazda».</div>';
+    document.getElementById("track").innerHTML = h;
+  }
+  function renderAbout() {
+    var R = META.reference || {}, h = '<h2 id="abt-h">Cât de sigur e, pe termen lung</h2>';
+    var kinds = ["cup", "league", "euro2"].filter(function (k) { return R[k]; });
+    if (kinds.length) {
+      h += '<div class="note">Backtest walk-forward: fiecare sezon prezis doar din meciurile dinaintea lui (cifrele din cups_backtest_summary.json).</div><div class="scroll"><table class="ref"><tr><th>Competiție</th><th>Meciuri</th><th>1X2 corect</th><th>Mereu gazda</th><th>Pronostic 1/2</th><th>Peste 2.5</th><th>Evenimente neobișnuite ieșite</th></tr>';
+      kinds.forEach(function (k) {
+        var r = R[k], pk = r.picks || {}, nb = r.notable;
+        h += "<tr><td>" + esc(r.label) + '</td><td class="num">' + r.n + '</td><td class="num">' + P1(r.acc) + (r.ci ? " <span class=\"note\">(" + P1(r.ci[0]) + "–" + P1(r.ci[1]) + ")</span>" : "") + '</td><td class="num">' + P1(r.base) + '</td><td class="num">' +
+          (pk.main_1_2 ? P1(pk.main_1_2.hit) + ' <span class="note">(' + pk.main_1_2.n + ")</span>" : "—") + '</td><td class="num">' + (pk["Peste 2.5"] ? P1(pk["Peste 2.5"].hit) + ' <span class="note">(' + pk["Peste 2.5"].n + ")</span>" : "—") + '</td><td class="num">' +
+          (nb ? P1(nb.actual) + ' <span class="note">față de ' + P1(nb.usual) + " de obicei</span>" : "—") + "</td></tr>";
+      });
+      h += "</table></div>";
+    }
+    var gaps = kinds.map(function (k) { return esc(R[k].label) + " +" + ((R[k].acc - R[k].base) * 100).toFixed(1) + " puncte"; }).join(", ");
+    h += '<div class="note">Ce NU știe modelul: titularii, accidentările, suspendările, motivația, cotele casei. Față de «mereu gazda», rezultatul 1X2 corect câștigă ' + (gaps || "—") + ": modelul ajută, dar nimeni nu prezice fotbalul sigur, iar la o predicție cu 60% încredere, 4 din 10 ies altfel. " +
+      'Pentru cele 5 campionate am măsurat modelul față de cotele Bet365 (Istoric → Față de piață): <b>nu le bate</b>. Pentru Champions / Europa / Conference League nu am cote istorice, deci nu am putut face măsurătoarea. «Cota corectă» este 1/probabilitate, fără marja casei. Pariază doar sume pe care ți le permiți să le pierzi.</div>';
+    document.getElementById("about").innerHTML = h;
+  }
+  function renderFoot() {
+    var m = META;
+    document.getElementById("foot").innerHTML = '<div>Model: Elo comun campionat + cupă, regresie logistică (75%) amestecată cu Poisson/Dixon-Coles (25%); ultimele 5, H2H și odihna sunt afișate, dar nu intră în predicție (în backtest n-au adăugat nimic peste Elo). ' +
+      "Meciurile jucate sunt prezise cu un model antrenat doar pe meciurile de dinaintea lor (până la " + esc(sdate(m.honest_trained_until || m.trained_until)) + "); cele viitoare, cu modelul antrenat până la " + esc(sdate(m.trained_until)) + ".</div>" +
+      "<div>Orele sunt cele din sursă (de regulă ora locală a meciului); la Europa League și Conference League (din europa.csv) e ora Europei Centrale ca pe UEFA.com, deci în România e cu o oră mai mult. Pagină generată " + esc(m.generated.replace("T", " ")) + ", fereastră " + esc(sdate(m.start)) + " – " + esc(sdate(m.end)) + ", " + m.n + " meciuri.</div>";
+    document.getElementById("asof").textContent = "date generate " + sdate(m.generated.slice(0, 10)) + (pageAge() != null ? " (acum " + ageTxt(pageAge()) + ")" : "") + " · rezultate până la " + (function () { var l = META.freshness.map(function (f) { return f.last; }).filter(Boolean).sort(); return l.length ? sdate(l[l.length - 1]) : "—"; })();
+  }
+
+  /* ---------- pariuri propuse ---------- */
+  function $(id) { return document.getElementById(id); }
+  function nm(n, one, many) { return n === 1 ? "1 " + one : n + " " + many; }
+  function relTxt(t) { return t.rel ? "În backtest, pronosticurile de acest fel au ieșit în <b>" + P(t.rel.hit) + "</b> din cazuri (" + t.rel.n + " meciuri)." : ""; }
+  function betKey(t) { return t.mid + "|" + t.code; }
+  /* ---------- cele 3 propuneri ale zilei: sigur / mediu / riscant ---------- */
+  var TIER_INFO = { safe: { name: "Sigur", risk: 1, txt: "risc mic" }, medium: { name: "Mediu", risk: 2, txt: "risc mediu" }, risky: { name: "Riscant", risk: 3, txt: "risc mare" } };
+  var TIER_KEYS = ["safe", "medium", "risky"];
+  function tierRule(k, r) {
+    if (k === "safe") return "Cea mai probabilă selecție a zilei, doar dacă are cel puțin " + P(r.tier_safe_min_p) + ".";
+    if (k === "medium") return "Bilet de " + r.tier_medium_legs + " selecții din alte meciuri decât «sigur», fiecare de cel puțin " + P(r.tier_medium_min_p) + ".";
+    return "Cel mai neobișnuit eveniment al zilei, cu probabilitate de cel puțin " + P(r.tier_risky_min_p) + ".";
+  }
+  function tierEmpty(k, r) {
+    if (k === "safe") return "Azi nicio selecție nu ajunge la " + P(r.tier_safe_min_p) + ": nu propun nimic «sigur».";
+    if (k === "medium") return "Azi nu sunt " + r.tier_medium_legs + " selecții de cel puțin " + P(r.tier_medium_min_p) + " în alte meciuri decât cel «sigur».";
+    return "Azi niciun eveniment neobișnuit nu ajunge la " + P(r.tier_risky_min_p) + ".";
+  }
+  function tierKey(tr) { return tr.legs.length === 1 ? betKey(tr.legs[0]) : "T|" + tr.legs.map(function (l) { return l.mid; }).join("+"); }
+  function tierCard(k, tr, rules, early) {
+    var I = TIER_INFO[k], meter = '<span class="meter" aria-hidden="true">' + [1, 2, 3].map(function (i) { return "<i" + (i <= I.risk ? ' class="on"' : "") + "></i>"; }).join("") + "</span>";
+    var h = '<article class="tier' + (tr && tr.hit === true ? " ok" : (tr && tr.hit === false ? " ko" : "")) + (tr ? "" : " none") + '"><div class="th"><b>' + I.name + '</b><span class="rk">' + meter + I.txt + '</span></div><div class="tr">' + esc(tierRule(k, rules)) + "</div>";
+    if (!tr) return h + '<div class="empty">' + esc(tierEmpty(k, rules)) + "</div></article>";
+    h += '<ul class="legs">' + tr.legs.map(function (l) {
+      var c = COMP[l.comp];
+      return "<li><span>" + (c ? '<span class="tag">' + esc(c.short) + "</span> " : "") + esc(l.home) + " – " + esc(l.away) + " <small>" + esc(l.t || "ora necunoscută") + " · " + esc(sdate(l.date)) + (l.mode === "retro" && !RETRO_DAY ? " · reconstituit" : "") + "</small><br><b>" + esc(l.text) + "</b>" + (l.hit == null ? "" : hitMark(l.hit)) + '</span><small class="num">' + P(l.p) + "</small></li>";
+    }).join("") + "</ul>";
+    h += '<div class="big"><strong class="num">' + P(tr.p) + "</strong><small>" + (tr.legs.length > 1 ? "șansa să iasă ambele" : "șansa după model") + " · iese ~" + Math.round(tr.p * 10) + " din 10" + (tr.hit == null ? "" : hitMark(tr.hit)) + '</small></div>' +
+      '<div class="odds"><span>cotă corectă <b class="num">' + tr.fair.toFixed(2) + '</b></span><span>cotă minimă <b class="num">' + tr.min_odds.toFixed(2) + "</b></span></div>";
+    var l0 = tr.legs[0], note = tr.legs.length > 1 ? "Un bilet înmulțește probabilitățile și adună marja casei de la fiecare selecție: costă mai mult decât două pariuri simple." :
+      (l0.kind === "odd" ? "Iese rar: de obicei " + P(l0.base) + ", după model " + P(l0.p) + ". Nu e o strategie, e un bilet de loterie." : relTxt(l0));
+    if (note) h += '<div class="bn">' + note + "</div>";
+    if (tr.hit == null && !early) {
+      var saved = store("odds") || {}, key = tierKey(tr), o = saved[key], ok = tr.legs.length === 1 ? !!l0.value_ok : true;
+      h += '<label class="bo" data-key="' + esc(key) + '" data-p="' + tr.p + '" data-ok="' + (ok ? 1 : 0) + '">Cota la casa ta: <input type="text" inputmode="decimal" placeholder="ex. 1.85" value="' + (o ? esc(o) : "") + '" aria-label="Cota casei, ' + I.name.toLowerCase() + '"> <span class="vdw">' + (o ? verdict({ p: tr.p, value_ok: ok }, parseFloat(String(o).replace(",", "."))) : "") + "</span></label>";
+    }
+    return h + "</article>";
+  }
+  function tiersHtml(b) {
+    var rules = META.bet_rules, T = b.tiers || {}, h = '<section class="bsec"><h3>Cele 3 propuneri ale zilei <span>sigur · mediu · riscant</span></h3><div class="tiers">' +
+      TIER_KEYS.map(function (k) { return tierCard(k, T[k] || null, rules, false); }).join("") + "</div>";
+    var done = b.tiers_done || [];
+    if (done.length) h += '<div class="bnote">Propuse mai devreme azi, între timp jucate:</div><div class="tiers">' + done.map(function (tr) { return tierCard(tr.tier, tr, rules, true); }).join("") + "</div>";
+    return h + '<div class="bnote">Reguli fixe, aceleași în fiecare zi, scrise înainte să le măsor; nu țin cont de cotele casei. «Sigur» nu înseamnă garantat: o selecție de ' + P(rules.tier_safe_min_p) + " pierde cam 3 din 10 ori. Dacă pui bani, aceeași miză pe fiecare, cel mult 3 pariuri pe zi (vezi «Cât să pun»); nu mări miza la «riscant». Cât au ieșit cele trei, pe ligă și pe săptămână: tabul Istoric.</div></section>";
+  }
+  var COMBO_INFO = { dc2: ["Dublă de duble șanse", "2 × «nu pierde»"], dc3: ["Triplă de duble șanse", "3 × «nu pierde»"], goals2: ["Dublă de goluri", "2 pronosticuri de goluri"],
+    long4: ["Bilet lung", "4 selecții"], sgp: ["În același meci", "2 evenimente, un meci"], weird2: ["Dublă de neobișnuite", "loterie"] };
+  function comboKey(c) { return "C|" + c.key + "|" + c.legs.map(function (l) { return l.mid; }).join("+"); }
+  function comboCard(c, early) {
+    var I = COMBO_INFO[c.kind] || [c.kind, ""], rules = META.bet_rules;
+    var h = '<article class="tier' + (c.hit === true ? " ok" : (c.hit === false ? " ko" : "")) + '"><div class="th"><b>' + esc(I[0]) + '</b><span class="rk">' + esc(I[1]) + "</span></div>";
+    h += '<ul class="legs">' + c.legs.map(function (l) {
+      var cm = COMP[l.comp];
+      return "<li><span>" + (cm ? '<span class="tag">' + esc(cm.short) + "</span> " : "") + esc(l.home) + " – " + esc(l.away) + " <small>" + esc(l.t || "ora necunoscută") + " · " + esc(sdate(l.date)) + (l.mode === "retro" && !RETRO_DAY ? " · reconstituit" : "") + "</small><br><b>" + esc(l.text) + "</b>" + (l.hit == null ? "" : hitMark(l.hit)) + '</span><small class="num">' + (c.legs.length > 1 ? P(l.p) : "") + "</small></li>";
+    }).join("") + "</ul>";
+    h += '<div class="big"><strong class="num">' + P(c.p) + "</strong><small>" + (c.corr ? "șansa ca ambele să iasă (din matricea de scor)" : "șansa să iasă toate") + " · iese ~" + Math.round(c.p * 10) + " din 10" + (c.hit == null ? "" : hitMark(c.hit)) + "</small></div>" +
+      '<div class="odds"><span>cotă corectă <b class="num">' + c.fair.toFixed(2) + '</b></span><span>cotă minimă <b class="num">' + c.min_odds.toFixed(2) + "</b></span></div>";
+    h += '<div class="bn">' + (c.corr ? "Cele două evenimente sunt corelate, deci probabilitatea comună NU e produsul lor: o iau direct din matricea de scor. Multe case nu oferă combinația sau o cotează cu marjă mai mare decât la două pariuri separate."
+      : (c.kind === "weird2" ? "Fiecare selecție iese rar; împreună, rar de tot. Bilet de loterie, nu strategie." : "Probabilitatea e produsul probabilităților (meciuri diferite), iar marja casei se adună la fiecare selecție: costă mai mult decât pariurile simple.")) + "</div>";
+    if (c.hit == null && !early) {
+      var saved = store("odds") || {}, key = comboKey(c), o = saved[key];
+      h += '<label class="bo" data-key="' + esc(key) + '" data-p="' + c.p + '" data-ok="' + (c.p >= rules.value_min_p ? 1 : 0) + '">Cota la casa ta: <input type="text" inputmode="decimal" placeholder="ex. 2.10" value="' + (o ? esc(o) : "") + '" aria-label="Cota combinației"> <span class="vdw">' + (o ? verdict({ p: c.p, value_ok: c.p >= rules.value_min_p }, parseFloat(String(o).replace(",", "."))) : "") + "</span></label>";
+    }
+    return h + "</article>";
+  }
+  function combosHtml(b) {
+    var C = b.combos || [], done = b.combos_done || [], rules = META.bet_rules;
+    var h = '<section class="bsec"><h3>Combinații <span>mai multe selecții pe același bilet</span></h3>';
+    h += C.length ? '<div class="tiers">' + C.map(function (c) { return comboCard(c, false); }).join("") + "</div>" : '<div class="empty">Nicio combinație nu îndeplinește regulile în această zi (nu completez cu selecții mai slabe).</div>';
+    if (done.length) h += '<div class="bnote">Propuse mai devreme azi, între timp jucate:</div><div class="tiers">' + done.map(function (c) { return comboCard(c, true); }).join("") + "</div>";
+    return h + '<div class="bnote">Reguli fixe, scrise înainte să le măsor: duble șanse ≥ ' + P(rules.dc_min_p) + ", goluri ≥ " + P(rules.goals_min_p) + ", biletul lung " + rules.long_legs + " selecții ≥ " + P(rules.long_min_p) + ", «în același meci» cu probabilitate comună ≥ " + P(rules.sgp_min_p) + " (cel mult " + rules.sgp_n + " pe zi). " +
+      "<b>Nu sunt mai bune decât pariurile simple</b>: înmulțirea scade șansa (3 selecții a câte 80% ies tot doar ~51% din ori), iar marja casei se adună la fiecare selecție. Le măsor separat, pe fel de combinație, în tabul Istoric. Nu țin cont de cotele casei: «cota minimă» e doar un prag de comparat cu cota ta.</div></section>";
+  }
+  function verdict(t, odds) {
+    if (!(odds > 1)) return "";
+    var ev = t.p * odds - 1;
+    if (!t.value_ok) return '<span class="vd no">Probabilitate prea mică (sub ' + P(META.bet_rules.value_min_p) + '): nu mă bazez pe model pentru «valoare».</span>';
+    return ev >= META.bet_rules.value_margin
+      ? '<span class="vd yes">Peste prag: după model, câștig așteptat ' + (ev * 100).toFixed(0) + "% din miză, doar dacă modelul are dreptate.</span>" + roiNote()
+      : '<span class="vd no">Sub pragul de valoare (' + (ev >= 0 ? "+" : "") + (ev * 100).toFixed(0) + "% din miză).</span>";
+  }
+  function roiNote() {
+    var b = META.market && META.market.benchmark, r = b && b.roi && b.roi.valoare_5;
+    if (!r || r.roi == null) return ' <span class="vd no">Nu e verificat față de cote reale.</span>';
+    return ' <span class="vd no">Atenție: în testul cu cote Bet365 reale (' + r.n_bets + " pariuri în campionate, " + esc(b.seasons[0]) + "…" + esc(b.seasons[1]) + "), pariurile cu «valoare ≥ " + Math.round(META.bet_rules.value_margin * 100) + "%» după model au pierdut " + (-r.roi * 100).toFixed(0) + "% din miză (între " + (-r.ci[1] * 100).toFixed(0) + "% și " + (-r.ci[0] * 100).toFixed(0) + "%). Nu e un semnal de pariat.</span>";
+  }
+  var RETRO_DAY = false;
+  var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none)").matches);
+  function betRow(t, extra) {
+    var c = COMP[t.comp], cls = "bet" + (t.hit === true ? " ok" : (t.hit === false ? " ko" : "")) + (t.kind === "odd" ? " risk" : "");
+    var saved = store("odds") || {}, o = saved[betKey(t)];
+    var h = '<article class="' + cls + '"><div class="bm"><span class="lg"><span class="tag">' + esc(c.short) + "</span>" + esc(t.t || "ora necunoscută") + " · " + esc(sdate(t.date)) + (t.mode === "retro" && !RETRO_DAY ? " · reconstituit" : "") + "</span>" +
+      "<b>" + esc(t.home) + " – " + esc(t.away) + '</b><span class="bx">' + esc(t.text) + (t.hit == null ? "" : hitMark(t.hit)) + "</span></div>" +
+      '<div class="bp"><strong class="num">' + P(t.p) + "</strong><small>cotă corectă " + t.fair.toFixed(2) + "</small><small>cotă minimă " + t.min_odds.toFixed(2) + "</small></div>";
+    var note = t.kind === "odd" ? "Iese rar: de obicei " + P(t.base) + ", după model " + P(t.p) + ". Risc mare." : relTxt(t);
+    if (note) h += '<div class="bn">' + note + "</div>";
+    if (t.hit == null) h += '<label class="bo" data-key="' + esc(betKey(t)) + '" data-p="' + t.p + '" data-ok="' + (t.value_ok ? 1 : 0) + '">Cota la casa ta: <input type="text" inputmode="decimal" placeholder="ex. 1.85" value="' + (o ? esc(o) : "") + '" aria-label="Cota casei"> <span class="vdw">' + (o ? verdict(t, parseFloat(String(o).replace(",", "."))) : "") + "</span></label>";
+    return h + (extra || "") + "</article>";
+  }
+  /* ---------- cât să pun (ghid de miză, nu strategie de profit) ---------- */
+  function money(x) { return x >= 100 ? x.toFixed(0) : x.toFixed(2).replace(/\.00$/, "").replace(".", ","); }
+  function stakeHtml() {
+    var r = META.bet_rules, b = META.market && META.market.benchmark, rr = b && b.roi, R2 = (META.reference || {}).euro2, budget = parseFloat(String(store("budget") || "").replace(",", "."));
+    var h = '<section class="panel stake"><h2>Cât să pun</h2>' +
+      '<div class="warnbox"><b>Pe scurt:</b> nu am găsit o selecție cu avantaj demonstrat față de cotele casei, deci nu există o miză «corectă» care să aducă profit. ' +
+      "Formula Kelly (cât să pui când ai avantaj) dă <b>0</b> când avantajul e zero sau negativ, iar aici așa a ieșit. Ce urmează e doar un mod de a-ți limita pierderea dacă pariezi oricum.</div>" +
+      '<label class="bud">Bugetul tău pentru o lună (lei) — bani pe care ți-i permiți să-i pierzi complet: <input id="budget" type="text" inputmode="decimal" placeholder="ex. 500" value="' + (budget > 0 ? esc(String(store("budget"))) : "") + '" aria-label="Buget lunar în lei"></label>';
+    if (budget > 0) {
+      var st = budget * r.stake_pct / 100;
+      h += '<div class="kv"><span>Miză pe un pariu: <b>' + money(st) + " lei</b> (" + r.stake_pct + "% din buget)</span><span>Cel mult " + r.stake_max_per_day + " pariuri pe zi: <b>" + money(st * r.stake_max_per_day) + " lei</b> riscați într-o zi</span></div>";
+      if (rr && rr.favorit_piata && rr.favorit_piata.roi != null) {
+        var rows = [["favoritul pieței (cea mai mică cotă)", rr.favorit_piata], ["favoritul modelului", rr.favorit_model], ["pariuri cu «valoare ≥ " + Math.round(r.value_margin * 100) + "%» după model", rr.valoare_5]].filter(function (x) { return x[1] && x[1].roi != null; });
+        h += '<h3>Ce s-a întâmplat în testul cu cote reale, la miza ta</h3><div class="scroll"><table class="cmp"><tr><th>Regulă</th><th class="n">Pariuri în test</th><th class="n">Pierdere medie la 100 de pariuri</th><th class="n">Interval 95%</th></tr>' +
+          rows.map(function (x) { var q = x[1]; return "<tr><td>" + x[0] + '</td><td class="n">' + q.n_bets + '</td><td class="n"><b>' + money(-q.roi * 100 * st) + " lei</b></td><td class=\"n\">" + money(-q.ci[1] * 100 * st) + "–" + money(-q.ci[0] * 100 * st) + " lei</td></tr>"; }).join("") +
+          '</table></div><div class="note">Din ' + esc(b.seasons[0]) + "…" + esc(b.seasons[1]) + ", campionate, cotele Bet365 înainte de meci, miză fixă. Media ascunde variația: într-o serie de 100 de pariuri poți fi și pe plus, dar nu e ceva pe care să te bazezi.</div>";
+      }
+    }
+    h += "<ul><li><b>Aceeași miză la toate</b> (cele 3 propuneri ale zilei și celelalte), fără «pun mai mult la ăsta care e sigur»: nicio selecție nu e sigură.</li>" +
+      "<li><b>Nu dubla după o pierdere.</b> Nu recuperezi; pierzi mai repede. Dacă bugetul lunii s-a terminat, te oprești până luna viitoare.</li>" +
+      "<li><b>Pariuri simple de preferat</b>, și doar dacă cota casei e cel puțin <b>cota minimă</b> de lângă selecție. Biletul «mediu» are 2 selecții: șansa să iasă ambele scade prin înmulțire, iar marja casei se adună la fiecare, deci pe termen lung costă mai mult decât două pariuri simple; dacă îl pui, cu aceeași miză ca la celelalte.</li>" +
+      "<li><b>Evenimentele neobișnuite</b> (peste 3,5 goluri, sub 0,5...) ies rar prin definiție; tratează-le ca pe un bilet de loterie, nu ca pe o strategie.</li>" +
+      "<li><b>Europa și Conference League:</b> nu am cote istorice gratuite pentru ele, deci nu le-am putut măsura față de piață deloc." + (R2 ? " În backtest au ieșit 1X2 corect " + P1(R2.acc) + " din meciuri, față de " + P1(R2.base) + " dacă pariai mereu gazda: un avans de " + ((R2.acc - R2.base) * 100).toFixed(1).replace(".", ",") + " puncte." : "") + " Rezultatele lor din acest sezon vin dintr-un fișier introdus de mână, nu dintr-o sursă automată.</li>" +
+      "<li>Dacă pariatul începe să te streseze sau simți că nu te mai poți opri, oprește-te și vorbește cu cineva de încredere sau cu un specialist.</li></ul></section>";
+    return h;
+  }
+  function renderBets() {
+    var el = $("betsv"), b = (DATA.bets || {})[S.day];
+    if (!S.day || !b) { el.innerHTML = '<div class="empty">Nicio zi aleasă.</div>'; return; }
+    var played = b.mode === "retro", rules = META.bet_rules; RETRO_DAY = played;
+    var h = '<div class="dayhead"><h2>' + esc(dlabel(S.day)) + '</h2><span class="sub">' + (played ? "reconstituit: n-am propus asta live, modelul n-a văzut rezultatele" : "propuneri făcute înainte de meci") + "</span></div>";
+    h += '<div class="bnote">Alese cu reguli fixe, doar după probabilitatea dată de model; nu țin cont de cotele casei. Nimic de aici nu e o garanție.</div>' +
+      '<details class="fold bnote"><summary>Cum citești cotele</summary><div class="bnote">Cota corectă = 1 ÷ probabilitate. <b>Cota minimă</b> = ' + (1 + rules.value_margin).toFixed(2).replace(".", ",") +
+      " ÷ probabilitate: sub ea, selecția n-are valoare nici după model. <b>Peste ea nu înseamnă că are valoare reală</b>: în testul cu cote reale, modelul nu a găsit pariuri cu profit (vezi Istoric → Față de piață). Scrie cota casei în câmpul de sub selecție doar ca să vezi unde se află față de prag; cota se trece și în <b>Istoric → Jurnalul meu</b>, unde adaugi cota de la start ca să vezi CLV-ul. " +
+      "O selecție cu 75% iese, în medie, 3 din 4 ori; pe termen lung nu câștigi cu ea dacă cota casei e sub cea corectă, iar casele pun și o marjă peste ea.</div></details>";
+    h += tiersHtml(b);
+    h += combosHtml(b);
+    h += stakeHtml();
+    if (b.skipped_started) h += '<div class="bnote">' + nm(b.skipped_started, "meci omis", "meciuri omise") + ": a început deja, n-are oră cunoscută în ziua de azi sau e din trecut fără rezultat în date (nu propun pariuri după începutul meciului).</div>";
+    var done = b.singles.filter(function (t) { return t.hit != null; }), won = done.filter(function (t) { return t.hit; }).length;
+    h += '<details class="fold allsel"><summary>Toate selecțiile zilei (lista completă: simple, bilet, evenimente neobișnuite)</summary><div class="bnote">Cele trei propuneri de mai sus sunt alese din această listă, cu reguli fixe. Lista e aici ca să vezi și ce n-a intrat.</div>';
+    h += '<section class="bsec"><h3>Pariuri simple <span>' + (done.length ? won + " din " + done.length + " au ieșit" : b.singles.length ? (b.singles.length === 1 ? "singura selecție ≥ " : "cele mai probabile " + b.singles.length + " (≥ ") + P(rules.single_min_p) + (b.singles.length === 1 ? "" : ")") : "") + "</span></h3>";
+    h += b.singles.length ? b.singles.map(function (t) { return betRow(t); }).join("") : '<div class="empty">Nicio selecție cu probabilitate de cel puțin ' + P(rules.single_min_p) + " în această zi" + (b.n_matches ? "" : " (niciun meci eligibil)") + ".</div>";
+    h += "</section>";
+    h += '<section class="bsec"><h3>Bilet combinat <span>' + (b.ticket ? "toate selecțiile trebuie să iasă" : "") + "</span></h3>";
+    if (b.ticket) {
+      var tk = b.ticket, cls = "bet" + (tk.hit === true ? " ok" : (tk.hit === false ? " ko" : ""));
+      var saved = store("odds") || {}, key = "T|" + tk.legs.map(function (l) { return l.mid; }).join("+"), o = saved[key];
+      h += '<article class="' + cls + '"><div class="bm"><span class="lg">' + tk.legs.length + " selecții din meciuri diferite</span><b>Șansa să iasă toate: " + P(tk.p) + (tk.hit == null ? "" : hitMark(tk.hit)) + '</b></div><div class="bp"><strong class="num">' + tk.fair.toFixed(2) + "</strong><small>cotă corectă</small><small>cotă minimă " + tk.min_odds.toFixed(2) + "</small></div>" +
+        '<ul class="legs">' + tk.legs.map(function (l) { return "<li><span>" + esc(l.home) + " – " + esc(l.away) + ": <b>" + esc(l.text) + "</b>" + (l.hit == null ? "" : hitMark(l.hit)) + '</span><small class="num">' + P(l.p) + "</small></li>"; }).join("") + "</ul>" +
+        '<div class="bn">Probabilitatea biletului e produsul probabilităților (meciuri diferite). Cu cât adaugi selecții, cu atât scade: de aceea propun cel mult ' + rules.ticket_max_legs + ".</div>";
+      if (tk.hit == null) h += '<label class="bo" data-key="' + esc(key) + '" data-p="' + tk.p + '" data-ok="1">Cota biletului la casa ta: <input type="text" inputmode="decimal" placeholder="ex. 2.40" value="' + (o ? esc(o) : "") + '" aria-label="Cota biletului"> <span class="vdw">' + (o ? verdict({ p: tk.p, value_ok: true }, parseFloat(String(o).replace(",", "."))) : "") + "</span></label>";
+      h += "</article>";
+    } else h += '<div class="empty">Nu propun bilet: sunt nevoie de cel puțin 2 selecții din meciuri diferite cu probabilitate ≥ ' + P(rules.ticket_min_p) + ".</div>";
+    h += "</section>";
+    h += '<section class="bsec"><h3>Evenimente neobișnuite <span>risc mare</span></h3>';
+    h += b.odd.length ? b.odd.map(function (t) { return betRow(t); }).join("") + '<div class="bnote">Sunt evenimentele cu cel mai mare raport față de cât de des se întâmplă de obicei; chiar și ele ies, de regulă, sub jumătate din cazuri. Nu le pune pe același bilet cu selecțiile sigure.</div>' : '<div class="empty">Niciun eveniment neobișnuit cu probabilitate ≥ ' + P(rules.odd_min_p) + " în această zi.</div>";
+    el.innerHTML = h + "</section></details>";
+  }
+
+  /* ---------- istoric: dashboard ---------- */
+  var TIP = null;
+  function tipShow(e, txt) { if (!TIP) { TIP = document.createElement("div"); TIP.className = "tip"; document.body.appendChild(TIP); } TIP.textContent = txt; TIP.hidden = false; var x = Math.min(window.innerWidth - 270, Math.max(8, e.clientX + 12)); TIP.style.left = x + "px"; TIP.style.top = Math.max(8, e.clientY - 44) + "px"; }
+  function tipHide() { if (TIP) TIP.hidden = true; }
+  function rateCell(r) { return r && r.n ? "<b>" + P(r.hit) + "</b> <small>" + r.n + " meciuri" + (r.ci ? " · 95%: " + P(r.ci[0]) + "–" + P(r.ci[1]) : "") + "</small>" : "<small>—</small>"; }
+  function barsSvg(rows) {
+    var slot = 22, padL = 34, padR = 10, padT = 14, padB = 28, H = 190, W = padL + padR + rows.length * slot, ih = H - padT - padB;
+    function y(v) { return padT + ih * (1 - v); }
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Acuratețe 1X2 pe zile"><defs><pattern id="hat" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="var(--surface)" stroke-width="1.8"/></pattern></defs>';
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (g) { s += '<line class="gl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(g) + '" y2="' + y(g) + '"/><text class="ax" x="' + (padL - 6) + '" y="' + (y(g) + 3.5) + '" text-anchor="end">' + Math.round(g * 100) + "%</text>"; });
+    var step = Math.max(1, Math.ceil(58 / slot)), cum = null, pts = [], k = 0, n0 = 0;
+    rows.forEach(function (r, i) {
+      var x = padL + i * slot + 1, w = Math.min(18, slot - 4), bh = Math.max(1, ih * r.v), by = y(r.v), rr = Math.min(4, bh);
+      var tip = sdate(r.d) + " · " + (r.kind === "forward" ? "real (ante-meci)" : "reconstituit") + " · " + nm(r.n, "meci", "meciuri") + " · 1X2 corect " + P(r.v) +
+        (r.main ? " · pronostic principal " + P(r.main.hit) + " (" + r.main.n + ")" : "") + (r.n < 5 ? " · puține meciuri: cifra sare mult" : "") + (TOUCH ? " · apasă din nou: deschide ziua" : " · clic: deschide ziua");
+      s += '<path class="bar ' + (r.kind === "forward" ? "f" : "r") + (r.n < 5 ? " low" : "") + '" data-tip="' + esc(tip) + '" data-goday="' + esc(r.d) + '" d="M' + x + " " + (by + bh) + "V" + (by + rr) + "Q" + x + " " + by + " " + (x + rr) + " " + by + "H" + (x + w - rr) + "Q" + (x + w) + " " + by + " " + (x + w) + " " + (by + rr) + "V" + (by + bh) + 'Z"/>';
+      if (r.kind === "retro") s += '<path d="M' + x + " " + (by + bh) + "V" + by + "H" + (x + w) + "V" + (by + bh) + 'Z" fill="url(#hat)" pointer-events="none"/>';
+      if (i % step === 0) s += '<text class="ax" x="' + (x + w / 2) + '" y="' + (H - 12) + '" text-anchor="middle">' + sdate(r.d) + "</text>";
+      if (r.kind === "forward") { n0 += r.n; cum = (cum == null ? 0 : cum) + r.v * r.n; pts.push([x + w / 2, y(cum / n0), cum / n0]); }
+    });
+    if (pts.length > 1) {
+      s += '<path class="ln" d="M' + pts.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L") + '"/>';
+      var l = pts[pts.length - 1]; s += '<circle class="dot f" cx="' + l[0].toFixed(1) + '" cy="' + l[1].toFixed(1) + '" r="5"/><text class="ax" x="' + Math.min(W - padR, l[0] + 7) + '" y="' + (l[1] - 8) + '" text-anchor="end">' + P(l[2]) + " cumulat</text>";
+    }
+    return s + "</svg>";
+  }
+  function reliabSvg(F, R) {
+    var W = 300, H = 270, p0 = 38, ph = H - 30 - 14, pw = W - p0 - 12;
+    function X(v) { return p0 + pw * v; } function Y(v) { return 14 + ph * (1 - v); }
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Probabilitate spusă față de cât a ieșit">';
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (g) { s += '<line class="gl" x1="' + X(0) + '" x2="' + X(1) + '" y1="' + Y(g) + '" y2="' + Y(g) + '"/><text class="ax" x="' + (p0 - 6) + '" y="' + (Y(g) + 3.5) + '" text-anchor="end">' + Math.round(g * 100) + '%</text><text class="ax" x="' + X(g) + '" y="' + (H - 12) + '" text-anchor="middle">' + Math.round(g * 100) + "%</text>"; });
+    s += '<line class="diag" x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(1) + '" y2="' + Y(1) + '"/>';
+    [[R, "r", "reconstituit"], [F, "f", "real"]].forEach(function (g) { g[0].forEach(function (b) { s += '<circle class="dot ' + g[1] + '" cx="' + X(b.pred).toFixed(1) + '" cy="' + Y(b.act).toFixed(1) + '" r="' + (b.n >= 30 ? 6 : 4.5) + '" data-tip="' + esc(g[2] + ": modelul a spus " + P(b.pred) + ", a ieșit " + P(b.act) + " (" + b.n + " meciuri)") + '"/>'; }); });
+    return s + "</svg>";
+  }
+  function f3(x) { return x == null ? "—" : x.toFixed(3); }
+  function pc(x) { return (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1).replace(".", ",") + "%"; }
+  function ci3(c) { return c ? "[" + (c[0] >= 0 ? "+" : "") + c[0].toFixed(3) + "; " + (c[1] >= 0 ? "+" : "") + c[1].toFixed(3) + "]" : "—"; }
+  /* ---------- jurnalul meu (CLV) + export ---------- */
+  function numOdd(s) { var v = parseFloat(String(s == null ? "" : s).replace(",", ".")); return v > 1 ? v : null; }
+  function csvText(cols, rows) {
+    function q(v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    return [cols.map(q).join(",")].concat(rows.map(function (r) { return r.map(q).join(","); })).join("\n") + "\n";
+  }
+  function copyText(text, ta, st) {
+    function fallback() { ta.hidden = false; ta.value = text; ta.focus(); ta.select(); st.textContent = "Textul e selectat: apasă Ctrl+C (sau «Copiază» din meniul telefonului)."; }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function () { ta.hidden = true; st.textContent = "Copiat în clipboard."; }, fallback); return; } } catch (e) { /* cade pe selecție */ }
+    fallback();
+  }
+  function meanCi(x) {
+    var n = x.length; if (!n) return null;
+    var m = x.reduce(function (a, b) { return a + b; }, 0) / n; if (n < 2) return { n: n, mean: m, sd: null, se: null, ci: null };
+    var sd = Math.sqrt(x.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / (n - 1)), se = sd / Math.sqrt(n);
+    return { n: n, mean: m, sd: sd, se: se, ci: [m - 1.96 * se, m + 1.96 * se] };
+  }
+  function journalItems() {
+    var odds = store("odds") || {}, clv = store("clv") || {}, items = [], seen = {};
+    function add(key, d, t, label, text, p, hit, type) {
+      if (seen[key]) return; seen[key] = 1;
+      var tk = numOdd(odds[key]); if (!tk) return;
+      items.push({ key: key, date: d, t: t || "", label: label, text: text, p: p, hit: hit == null ? null : !!hit, type: type, taken: tk, closing: numOdd(clv[key]), rawTaken: String(odds[key]), rawClosing: clv[key] ? String(clv[key]) : "" });
+    }
+    Object.keys(DATA.bets || {}).sort().forEach(function (d) {
+      var b = DATA.bets[d];
+      TIER_KEYS.forEach(function (k) {
+        [(b.tiers || {})[k]].concat((b.tiers_done || []).filter(function (x) { return x.tier === k; })).forEach(function (tr) {
+          if (!tr) return;
+          var l0 = tr.legs[0];
+          add(tierKey(tr), d, tr.legs.length === 1 ? l0.t : "", tr.legs.length === 1 ? l0.home + " – " + l0.away : "Bilet", tr.legs.map(function (l) { return tr.legs.length === 1 ? l.text : l.home + " – " + l.away + ": " + l.text; }).join(" + "), tr.p, tr.hit, TIER_INFO[k].name.toLowerCase());
+        });
+      });
+      (b.singles || []).concat(b.odd || []).forEach(function (t) { add(betKey(t), d, t.t, t.home + " – " + t.away, t.text, t.p, t.hit, t.kind === "odd" ? "neobișnuit" : "simplu"); });
+      if (b.ticket) { var tk2 = b.ticket; add("T|" + tk2.legs.map(function (l) { return l.mid; }).join("+"), d, "", "Bilet", tk2.legs.map(function (l) { return l.home + " – " + l.away + ": " + l.text; }).join(" + "), tk2.p, tk2.hit, "bilet"); }
+      (b.combos || []).concat(b.combos_done || []).forEach(function (c) { add(comboKey(c), d, c.legs.length === 1 ? c.legs[0].t : "", c.legs.length === 1 ? c.legs[0].home + " – " + c.legs[0].away : (COMBO_INFO[c.kind] || [c.kind])[0], c.legs.map(function (l) { return c.legs.length === 1 ? l.text : l.home + " – " + l.away + ": " + l.text; }).join(" + "), c.p, c.hit, "combinație"); });
+    });
+    items.orphans = Object.keys(odds).filter(function (k) { return !seen[k] && numOdd(odds[k]); }).length;
+    return items;
+  }
+  function journalStats(items) {
+    var BR = META.bet_rules, both = items.filter(function (i) { return i.closing; }), done = items.filter(function (i) { return i.hit !== null; });
+    var clv = meanCi(both.map(function (i) { return i.taken / i.closing - 1; })), roi = meanCi(done.map(function (i) { return i.hit ? i.taken - 1 : -1; })), v = "few";
+    if (both.length >= BR.clv_min_n && clv && clv.ci) v = clv.ci[0] > 0 ? "pos" : (clv.ci[1] < 0 ? "neg" : "unclear");
+    return { n_taken: items.length, n_clv: both.length, n_resolved: done.length, clv: clv, roi: roi, hits: done.filter(function (i) { return i.hit; }).length,
+      clv_pos: both.length ? both.filter(function (i) { return i.taken > i.closing; }).length / both.length : null,
+      exp_roi: items.length ? items.reduce(function (a, i) { return a + i.p * i.taken - 1; }, 0) / items.length : null,
+      need_n: clv && clv.sd ? Math.ceil(Math.pow(1.96 * clv.sd / BR.clv_half_width, 2)) : null, verdict: v };
+  }
+  function jRes(i) { return i.hit === null ? "<small>—</small>" : hitMark(i.hit) + ' <small class="num">' + (i.hit ? "+" + (i.taken - 1).toFixed(2) : "−1.00") + "</small>"; }
+  function jClv(i) { return i.closing ? "<b>" + pc(i.taken / i.closing - 1) + "</b>" : "<small>—</small>"; }
+  function journalSummary(items) {
+    var st = journalStats(items), BR = META.bet_rules, h = "";
+    if (!items.length) return '<div class="note">Niciun pariu în jurnal încă. Scrie «Cota la casa ta» sub o selecție din tabul <b>Pariuri propuse</b> (cota pe care ai luat-o sau ai fi luat-o) și apare aici; apoi completează cota de la start, înainte de meci.</div>';
+    h += '<div class="kv"><span>Pariuri în jurnal: <b>' + st.n_taken + "</b></span><span>cu cota de la start: <b>" + st.n_clv + "</b></span><span>cu rezultat: <b>" + st.n_resolved + "</b>" + (st.n_resolved ? " (au ieșit " + st.hits + ")" : "") + "</span></div>";
+    if (st.clv && st.clv.ci) h += '<div class="note">CLV mediu: <b>' + pc(st.clv.mean) + "</b> [" + pc(st.clv.ci[0]) + "; " + pc(st.clv.ci[1]) + "] · cota ta a fost mai bună decât cea de la start la <b>" + P(st.clv_pos) + "</b> din pariuri.</div>";
+    else if (st.clv) h += '<div class="note">CLV: o singură valoare (' + pc(st.clv.mean) + "), prea puțin pentru un interval.</div>";
+    var VT = {
+      few: "Prea puține pariuri cu ambele cote (sub " + BR.clv_min_n + "): nu pot spune nimic despre CLV.",
+      pos: "<b>CLV pozitiv demonstrat</b> (intervalul e peste zero): în medie ai luat cote mai bune decât închiderea. Asta e semnalul pe care îl caută jucătorii profesioniști. Nu garantează profit; la un eșantion ales de tine mai verifică dacă ai jurnalizat toate selecțiile, nu doar pe cele care ți-au plăcut.",
+      neg: "<b>CLV negativ</b> (intervalul e sub zero): cotele s-au mișcat în defavoarea ta, adică piața a știut mai mult decât modelul. Nu e o dovadă de ghinion.",
+      unclear: "Intervalul include zero: <b>nu se poate distinge de zero</b>."
+    };
+    h += '<div class="note">' + VT[st.verdict] + (st.need_n && st.verdict !== "pos" && st.verdict !== "neg" ? " Pentru un interval de ±" + (BR.clv_half_width * 100).toFixed(0) + " punct la dispersia observată ar trebui cam <b>" + nf(st.need_n) + "</b> de pariuri cu ambele cote." : "") + "</div>";
+    if (st.roi && st.roi.ci) h += '<div class="note">Profit realizat la miză fixă: <b>' + pc(st.roi.mean) + "</b> [" + pc(st.roi.ci[0]) + "; " + pc(st.roi.ci[1]) + "] pe " + st.n_resolved + " pariuri; după model te așteptai la " + pc(st.exp_roi) + ". Cu atât de puține pariuri intervalul e foarte larg: contează mai mult CLV-ul decât profitul.</div>";
+    else if (st.roi) h += '<div class="note">Profit realizat: ' + pc(st.roi.mean) + " pe un singur pariu cu rezultat; prea puțin.</div>";
+    return h;
+  }
+  function renderJournal() {
+    var items = journalItems(), h = '<div class="panel" id="jpanel"><h2>Jurnalul meu de pariuri (CLV)</h2>' +
+      '<div class="note"><b>CLV (closing line value)</b> = cota pe care ai luat-o ÷ cota de la start − 1, la aceeași casă. Dacă iei constant cote mai bune decât cele de la start, ai informație pe care piața o plătește mai târziu; dacă nu, nu. E testul care contează înainte să pui bani. Jurnalizează <b>toate</b> selecțiile propuse, nu doar pe cele care îți plac, altfel cifra nu mai înseamnă nimic. Cotele se păstrează doar în browserul acesta.</div>';
+    h += '<div id="jsum">' + journalSummary(items) + "</div>";
+    if (items.length) {
+      h += '<div class="jlist">' + items.map(function (i) {
+        return '<div class="jrow" data-key="' + esc(i.key) + '"><div class="jm"><small>' + esc(sdate(i.date)) + (i.t ? " " + esc(i.t) : "") + " · " + esc(i.type) + " · model " + P(i.p) + "</small><b>" + esc(i.label) + "</b> <small>" + esc(i.text) + '</small></div>' +
+          '<div class="jv"><label>Cota luată <input class="jin" data-f="taken" type="text" inputmode="decimal" value="' + esc(i.rawTaken) + '" aria-label="Cota luată"></label>' +
+          '<label>Cota la start <input class="jin" data-f="closing" type="text" inputmode="decimal" placeholder="la start" value="' + esc(i.rawClosing) + '" aria-label="Cota la start"></label>' +
+          '<span class="jc">CLV <span class="jclv">' + jClv(i) + '</span></span><span class="jc">Miză 1 <span class="jres">' + jRes(i) + "</span></span></div></div>";
+      }).join("") + "</div>";
+      h += '<div class="btnrow"><button type="button" class="btn" data-copy="journal">Copiază jurnalul (CSV)</button><span class="cpst" role="status"></span></div><textarea class="cpta" readonly hidden aria-label="Jurnal CSV"></textarea>';
+    }
+    if (items.orphans) h += '<div class="note">' + nm(items.orphans, "intrare", "intrări") + " din zile care nu mai sunt în fereastra paginii (nu pot afla rezultatul); nu sunt numărate aici.</div>";
+    return h + "</div>";
+  }
+  function exportHtml(H) {
+    var E = H && H.export; if (!E) return "";
+    var n = E.rows.length;
+    return '<div class="panel"><h2>Exportă istoricul predicțiilor</h2><div class="note">' + (n ? nm(n, "predicție", "predicții") + " «forward»" : "Încă nicio predicție «forward»") +
+      ": scrise înainte de meci, ultima actualizare dinainte de start, cu rezultatul și dacă a ieșit când meciul s-a jucat. Reconstituirile nu sunt incluse. Dacă rulezi site-ul din Colab, același tabel se scrie și ca <b>istoric_predictii.csv</b> lângă pagină: asta e fișierul pe care îl poți publica ca dovadă.</div>" +
+      (n ? '<div class="btnrow"><button type="button" class="btn" data-copy="history">Copiază istoricul (CSV)</button><span class="cpst" role="status"></span></div><textarea class="cpta" readonly hidden aria-label="Istoric CSV"></textarea>' : "") + "</div>";
+  }
+  function gapPanel(G) {
+    var h = "<h3>Când modelul și casa nu sunt de acord</h3>" +
+      '<div class="note">Pentru fiecare rezultat 1/X/2 din cele ' + nf(G.n_select + G.n_test) + " de meciuri: diferența = probabilitatea modelului − probabilitatea pieței (cota fără marjă). Rândurile de jos sunt «cota casei e mai mare decât cea corectă după model», adică exact lista de pariuri care par că merită. ROI = profit pe unitate de miză la cota Bet365; în stânga, perioada în care am fixat regulile, în dreapta cea de verdict.</div>";
+    var rows = "";
+    G.labels.forEach(function (l, i) {
+      var s = G.x12.select[i], v = G.x12.verdict[i];
+      rows += "<tr><td>" + esc(l) + '</td><td class="n">' + (s ? "<b>" + pc(s.roi) + "</b> <small>" + nf(s.n) + "</small>" : "—") + '</td><td class="n num">' + (v ? P(v.pm) : "—") + '</td><td class="n num">' + (v ? P(v.pk) : "—") + '</td><td class="n num">' + (v ? P(v.act) : "—") + '</td><td class="n">' + (v ? "<b>" + pc(v.roi) + "</b> <small>[" + pc(v.ci[0]) + "; " + pc(v.ci[1]) + "] · " + nf(v.n) + "</small>" : "—") + "</td></tr>";
+    });
+    h += '<div class="scroll"><table class="cmp"><tr><th>Dif. model − piață</th><th class="n">Alegere: ROI</th><th class="n">Verdict: model</th><th class="n">piață</th><th class="n">a ieșit</th><th class="n">ROI [95%] · pariuri</th></tr>' + rows + "</table></div>";
+    var top = G.x12.verdict[G.labels.length - 1], top2 = G.x12.verdict[G.labels.length - 2], rg = G.reg && G.reg.verdict;
+    if (top) h += '<div class="note">Când modelul vedea cu cel puțin 10 p.p. mai mult decât piața, el spunea ' + P(top.pm) + " și piața " + P(top.pk) + "; a ieșit " + P(top.act) + (top.act < top.pk ? ", mai puțin chiar decât spunea piața" : "") + ". ROI " + pc(top.roi) + " [" + pc(top.ci[0]) + "; " + pc(top.ci[1]) + "].</div>";
+    if (rg && rg.b2 != null) h += '<div class="note">Regresie (ieșit ~ cotele casei + diferența model − piață): coeficientul diferenței este <b class="num">' + rg.b2.toFixed(2).replace(".", ",") + "</b> [" + rg.ci2[0].toFixed(2).replace(".", ",") + "; " + rg.ci2[1].toFixed(2).replace(".", ",") + "] în verdict" + (G.reg.select && G.reg.select.b2 != null ? " și " + G.reg.select.b2.toFixed(2).replace(".", ",") + " în perioada de alegere" : "") + ". 0 ar însemna că diferența nu adaugă nimic; " + (rg.ci2[1] < 0 ? "<b>negativ înseamnă că, atunci când diferă, piața e mai aproape de adevăr decât modelul.</b>" : "intervalul include zero.") + "</div>";
+    var RN = { neasteptat_4: "«Neașteptat»: cotă ≥ 4, modelul ≥ piață", neasteptat_4_gap4: "«Neașteptat»: cotă ≥ 4, modelul cu ≥ 4 p.p. peste piață", sigur_model_70: "«Sigur» după model: probabilitate ≥ 70%", sigur_piata_70: "«Sigur» după piață: probabilitate ≥ 70%", sigur_model_80: "«Foarte sigur» după model: ≥ 80%", model_sub_piata_5: "Invers: modelul cu ≥ 5 p.p. SUB piață" }, rr = "";
+    Object.keys(RN).forEach(function (k) {
+      var r = G.rules && G.rules[k]; if (!r) return;
+      rr += "<tr><td>" + RN[k] + '</td><td class="n">' + (r.select ? pc(r.select.roi) + " <small>" + nf(r.select.n) + "</small>" : "—") + '</td><td class="n">' + (r.verdict ? "<b>" + pc(r.verdict.roi) + "</b> <small>[" + pc(r.verdict.ci[0]) + "; " + pc(r.verdict.ci[1]) + "] · " + nf(r.verdict.n) + "</small>" : "—") + "</td></tr>";
+    });
+    h += '<div class="scroll"><table class="cmp"><tr><th>Regulă fixată înainte</th><th class="n">Alegere</th><th class="n">Verdict [95%] · pariuri</th></tr>' + rr + "</table></div>";
+    var A = G.adjusted, a0 = A && A.roi && A.roi["1.00"];
+    var sg70 = G.rules && G.rules.sigur_model_70 && G.rules.sigur_model_70.verdict, ng4 = G.rules && G.rules.neasteptat_4 && G.rules.neasteptat_4.verdict;
+    h += '<div class="note">' + (sg70 && ng4 && sg70.roi > ng4.roi ? "Ce arată tabelele: evenimentele «care se întâmplă mereu» (probabilitate mare) pierd puțin, cam cât marja casei, pentru că cota le ia deja în calcul; cele cu cotă mare pierd mult mai mult. " : "") +
+      (G.x12.verdict[0] && G.x12.verdict[0].ci[0] > 0 && !(G.x12.select[0] && G.x12.select[0].ci[0] > 0) ? "Singurul interval peste zero din tabel (modelul mult sub piață) e pozitiv doar în verdict, nu și în perioada de alegere, printre multele celule testate: îl tratez ca zgomot până apare și în predicțiile reale. " : "") +
+      (A && A.d_ll ? "O corecție învățată doar pe perioada de alegere (probabilitatea pieței mutată puțin în sens invers față de model) câștigă " + Math.abs(A.d_ll.mean).toFixed(4).replace(".", ",") + " log-loss pe meci față de piață [" + A.d_ll.ci[0].toFixed(4).replace(".", ",") + "; " + A.d_ll.ci[1].toFixed(4).replace(".", ",") + "], mult sub marja casei" + (a0 ? "; pariurile ei cu probabilitate × cotă ≥ 1: ROI " + pc(a0.roi) + " [" + pc(a0.ci[0]) + "; " + pc(a0.ci[1]) + "] pe " + nf(a0.n) + " pariuri, nedistinct de zero" : "") + ". " : "") + "</div>";
+    if (G.ou && G.ou.reg) {
+      var o6 = G.ou.over_6, u6 = G.ou.under_6;
+      h += '<div class="note">Peste/Sub 2.5: la pariurile pe Peste cu modelul cu ≥ 6 p.p. peste piață ROI ' + (o6 && o6.verdict ? pc(o6.verdict.roi) : "—") + ", pe Sub la fel: " + (u6 && u6.verdict ? pc(u6.verdict.roi) : "—") + " (verdict). Alte piețe (3,5 goluri, ambele marchează, marcatori, Europa/Conference League) nu au cote istorice gratuite: acolo nu pot spune nimic.</div>";
+    }
+    return h;
+  }
+  function renderMarket(H) {
+    var M = META.market || {}, B = M.benchmark, W = M.window, Fw = (H.market || {}).forward, lg = (H.market || {}).log || {}, h = '<div class="panel mktp"><h2>Față de piață (cotele Bet365)</h2>';
+    h += '<div class="note">Piața = cotele casei de dinaintea meciului, cu marja scoasă. Dacă modelul n-o bate, nu are cum să găsească «valoare» în cotele ei: de aceea o măsor.</div>';
+    var BS = M.base;
+    if (BS) h += '<div class="note"><b>Baza probabilităților din pagină:</b> ' + (BS.on
+      ? "cotele casei la <b>" + BS.n_market + "</b> din " + BS.n + " meciuri (campionate " + BS.by_kind.league + ", cupe " + (BS.by_kind.cup + BS.by_kind.euro2) + "), restul modelul. Ponderea modelului în meciurile cu cote: <b>" + String(BS.w_model).replace(".", ",") + "</b> " + (BS.w_measured ? "(aleasă pe sezoanele vechi; pentru cupe e preluată din campionate și nemăsurată acolo)." : "(setată manual / implicită).")
+      : "oprită (--no-market-base): toate probabilitățile sunt ale modelului.") + "</div>";
+    var OA = M.odds_api;
+    if (OA) h += '<details class="fold"><summary>Cote pentru cupe (The Odds API)</summary><div class="note">' + esc(OA.status || "") + "<br>" + Object.keys(OA.sports).map(function (k) { var x = OA.sports[k]; return esc(k) + ": " + esc(x.source) + (x.events ? ", " + x.events + " evenimente" : "") + (x.age_h ? " (răspuns de acum " + x.age_h + " h)" : "") + (x.note ? " — " + esc(x.note) : ""); }).join("<br>") +
+      (OA.no_event.length ? "<br>Fără cote găsite: " + OA.no_event.map(esc).join("; ") : "") + (OA.swapped.length ? "<br>Gazdă/oaspete inversați (sărite): " + OA.swapped.map(esc).join("; ") : "") + "</div></details>";
+    var AV = M.availability || META.availability;
+    if (AV) h += '<details class="fold"><summary>Loturi și absenți (API-Football)</summary><div class="note">' + esc(AV.status || "") + (AV.unparsed ? "<br>Rânduri din API care n-au putut fi citite: " + AV.unparsed + " (format diferit de cel așteptat?)" : "") +
+      (AV.errors && AV.errors.length ? "<br>Erori: " + AV.errors.map(esc).join("; ") : "") + (AV.no_fixture && AV.no_fixture.length ? "<br>Fără meci găsit în API: " + AV.no_fixture.map(esc).join("; ") : "") + "</div></details>";
+    if (B) {
+      var worse = B.d_ll && B.d_ll.ci && B.d_ll.ci[0] > 0, better = B.d_ll && B.d_ll.ci && B.d_ll.ci[1] < 0;
+      h += "<h3>Test pe date istorice (5 campionate)</h3>" +
+        '<div class="note">' + nf(B.n_test) + " meciuri din " + esc(B.seasons[0]) + " … " + esc(B.seasons[1]) + ", prezise «ca din trecut». Alegerile (cum scot marja, cât amestec modelul cu piața) le-am făcut doar pe " + nf(B.n_select) + " meciuri mai vechi (până în " + esc(B.split) + "); verdictul e pe cele de după.</div>" +
+        '<div class="scroll"><table class="cmp"><tr><th></th><th class="n">Model</th><th class="n">Piață</th></tr>' +
+        '<tr><td>Rezultat 1X2 corect</td><td class="n num">' + P1(B.model.hit) + '</td><td class="n num">' + P1(B.market.hit) + "</td></tr>" +
+        '<tr><td>Log-loss (mai mic = mai bine)</td><td class="n num">' + f3(B.model.ll) + '</td><td class="n num"><b>' + f3(B.market.ll) + "</b></td></tr>" +
+        '<tr><td>RPS</td><td class="n num">' + f3(B.model.rps) + '</td><td class="n num"><b>' + f3(B.market.rps) + "</b></td></tr>" +
+        (B.ou ? '<tr><td>Peste/Sub 2.5: log-loss</td><td class="n num">' + f3(B.ou.model.ll) + '</td><td class="n num"><b>' + f3(B.ou.market.ll) + "</b></td></tr>" : "") + "</table></div>" +
+        '<div class="note">Diferența de log-loss model − piață: <b class="num">' + (B.d_ll.mean >= 0 ? "+" : "") + B.d_ll.mean.toFixed(3) + "</b> " + ci3(B.d_ll.ci) + " (95%, pe aceleași meciuri). " +
+        (worse ? "<b>Intervalul e peste zero: piața e mai bună decât modelul, nu e zgomot.</b>" : (better ? "<b>Intervalul e sub zero: modelul e mai bun decât piața.</b>" : "Intervalul include zero: nu pot spune cine e mai bun.")) +
+        (B.blend_w === 0 ? " Cel mai bun amestec model + piață (ales pe meciurile vechi) are ponderea modelului 0: modelul nu adaugă nimic peste cote." : " Ponderea modelului în cel mai bun amestec: " + B.blend_w + ".") + "</div>";
+      if (B.roi) {
+        var worseM = !!(B.roi.favorit_piata && B.roi.favorit_model && B.roi.valoare_5 && B.roi.favorit_model.roi < B.roi.favorit_piata.roi && B.roi.valoare_5.roi < B.roi.favorit_piata.roi);
+        var RL = { favorit_piata: "Mereu favoritul pieței (referință)", favorit_model: "Mereu favoritul modelului", valoare_5: "«Valoare ≥ 5%» după model (probabilitate × cotă ≥ 1,05, probabilitate ≥ 35%)" }, neg = true, rr = "";
+        Object.keys(RL).forEach(function (k) {
+          var r = B.roi[k]; if (!r || r.roi == null) return;
+          if (r.ci[1] >= 0) neg = false;
+          rr += "<tr><td>" + RL[k] + '</td><td class="n num">' + nf(r.n_bets) + '</td><td class="n num"><b>' + pc(r.roi) + '</b></td><td class="n num">' + pc(r.ci[0]) + " … " + pc(r.ci[1]) + "</td></tr>";
+        });
+        h += "<h3>Dacă pariai cu miză fixă</h3>" + '<div class="scroll"><table class="cmp"><tr><th>Regulă (fixată înainte de test)</th><th class="n">Pariuri</th><th class="n">Rezultat / miză</th><th class="n">Interval 95%</th></tr>' + rr + "</table></div>" +
+          '<div class="note">Cotele Bet365 de dinaintea meciului, fără limitări de cont și fără comisioane (în practică ar fi mai rău). ' + (neg ? "<b>Toate trei pierd: niciun interval nu ajunge la zero.</b>" + (worseM ? " Regulile care folosesc modelul pierd mai mult decât simplul favorit al pieței (referința)." : "") : "Cel puțin o regulă are intervalul care atinge zero; uită-te la cifre, nu la titlu.") + "</div>";
+      }
+      if (B.gap) h += gapPanel(B.gap);
+    } else h += '<div class="empty">Etalonul nu e disponibil (lipsește odds_benchmark.json). Rulează odds_benchmark.py (README 8.15).</div>';
+    h += "<h3>Pe pagina ta</h3>";
+    if (W && W.n) h += '<div class="note">Pe cele <b>' + W.n + "</b> meciuri jucate din fereastră care au cote: model log-loss <b class=\"num\">" + f3(W.model.ll) + "</b>, piață <b class=\"num\">" + f3(W.market.ll) + "</b>; diferența model − piață " + (W.d_ll.mean >= 0 ? "+" : "") + W.d_ll.mean.toFixed(3) + (W.d_ll.ci ? " " + ci3(W.d_ll.ci) : " (sub 30 de meciuri: fără interval)") + ". Eșantion mic: nu schimbă concluzia de mai sus.</div>";
+    else h += '<div class="note">' + (M.n_odds ? "Meciurile cu cote sunt toate de jucat." : "Pagina a fost generată fără cote pentru meciurile din fereastră.") + "</div>";
+    if (Fw && Fw.n) h += '<div class="note">Predicții <b>reale</b> (ante-meci) cu cote înregistrate și rezultat: <b>' + Fw.n + "</b> meciuri; model log-loss " + f3(Fw.model.ll) + ", piață " + f3(Fw.market.ll) + (Fw.d_ll.ci ? " · diferență " + ci3(Fw.d_ll.ci) : " · prea puține meciuri pentru un interval") + ".</div>";
+    else h += '<div class="note">Încă niciun meci cu predicție reală, cote înregistrate înainte de meci și rezultat' + (lg.new ? " (+" + lg.new + " cote noi la ultima rulare)" : "") + ". Cotele se înregistrează la fiecare rulare, doar înainte de meci.</div>";
+    if (M.report && M.report.files) h += '<details class="fold"><summary>Surse de cote la ultima rulare</summary><div class="note">' + Object.keys(M.report.files).map(function (k) { return esc(k) + ": " + esc(M.report.files[k]); }).join("<br>") + "</div></details>";
+    else if (M.report && M.report.error) h += '<div class="note">Cotele nu s-au putut citi: ' + esc(M.report.error) + "</div>";
+    return h + "</div>";
+  }
+  /* ---------- istoric: pe ligă, pe săptămână, cele 3 niveluri ---------- */
+  function hkKind(H) { return S.hk || (H.forward.n > 0 ? "forward" : "retro"); }
+  function hkSwitch(H, kind) {
+    return '<div class="seg" role="group" aria-label="Ce predicții arăt">' + [["forward", "Real (ante-meci)", H.forward.n], ["retro", "Reconstituit", H.retro.n]].map(function (x) {
+      return '<button type="button" data-hk="' + x[0] + '" aria-pressed="' + (kind === x[0]) + '">' + x[1] + " · " + nf(x[2]) + "</button>";
+    }).join("") + "</div>";
+  }
+  function compName(k) { var c = COMP[k]; return c ? c.label : k; }
+  function rateCi(r) { return r && r.n ? "<b>" + P(r.hit) + "</b>" + (r.ci ? ' <small class="nw">' + Math.round(r.ci[0] * 100) + "–" + Math.round(r.ci[1] * 100) + "</small>" : "") : "<small>—</small>"; }
+  function vsBase(g) {
+    var x = g.x12; if (!x || !x.ci) return '<span class="lk off">—</span>';
+    if (g.n < META.bet_rules.bias_min_n) return '<span class="lk off">puține meciuri</span>';
+    if (x.ci[0] > g.base_home) return '<span class="lk on">peste «mereu gazda»</span>';
+    if (x.ci[1] < g.base_home) return '<span class="lk bad">sub «mereu gazda»</span>';
+    return '<span class="lk off">nu se distinge</span>';
+  }
+  function learnLine(H) {
+    var act = [], KN2 = { cup: "Champions League", league: "campionate", euro2: "Europa + Conference" }, MN2 = { x12: "1X2", o25: "Peste 2.5", btts: "ambele marchează" };
+    Object.keys(H.learning.kinds).forEach(function (k) { var c = H.learning.kinds[k]; Object.keys(c.markets).forEach(function (m) { if (c.markets[m].passed) act.push(KN2[k] + ": " + MN2[m]); }); });
+    var last = META.freshness.map(function (f) { return f.last; }).filter(Boolean).sort();
+    return '<div class="note"><b>Ce învață:</b> la fiecare rulare modelul se reantrenează cu toate rezultatele din date' + (last.length ? " (ultimul: " + esc(sdate(last[last.length - 1])) + ")" : "") + ": ratingurile Elo și forma se mută după fiecare meci. În plus, din registru încerc o corecție de calibrare, pe care o aplic numai dacă trece testul cronologic: <b>" +
+      (act.length ? "acum activă la " + esc(act.join("; ")) : "acum inactivă peste tot (nu s-a demonstrat că ar îmbunătăți ceva)") + "</b>. Detalii în panoul «Învăț din istoric?» de mai jos.</div>";
+  }
+  function leagueHtml(H, kind) {
+    var L = (H.leagues || {})[kind] || {}, keys = Object.keys(L).sort(function (a, b) { return L[b].n - L[a].n; }), T = kind === "forward" ? H.forward : H.retro;
+    if (!keys.length) return '<div class="empty">Încă niciun meci evaluat de acest fel.</div>';
+    function row(name, g, tot) { return "<tr><td>" + (tot ? "<b>" + name + "</b>" : esc(name)) + '</td><td class="n num">' + g.n + '</td><td class="n">' + rateCi(g.x12) + '</td><td class="n num">' + P(g.base_home) + "</td><td>" + vsBase(g) + '</td><td class="n">' + (g.main ? P(g.main.hit) + " <small>(" + g.main.n + ")</small>" : "—") + '</td><td class="n num">' + (g.o25 ? P(g.o25.hit) : "—") + "</td></tr>"; }
+    return '<table class="cmp"><tr><th>Ligă</th><th class="n">Meciuri</th><th class="n">1X2 corect [95%]</th><th class="n">Mereu gazda</th><th>Față de «mereu gazda»</th><th class="n">Pronostic</th><th class="n">Peste/Sub 2.5</th></tr>' +
+      keys.map(function (k) { return row(compName(k), L[k], false); }).join("") + row("Total", T, true) + "</table>" +
+      '<div class="note">«Mereu gazda» = cât ai fi nimerit pariind pe gazdă în toate meciurile acelei ligi. Eticheta «peste» apare doar dacă tot intervalul de 95% al modelului e deasupra acelei baze; sub ' + META.bet_rules.bias_min_n + " meciuri pe ligă cifrele sar prea mult ca să spună ceva. Atenție: «mereu gazda» e o bază slabă; a o depăși nu înseamnă că bați casele de pariuri (vezi «Față de piață» mai jos).</div>";
+  }
+  function biasHtml(H, kind) {
+    var L = (H.leagues || {})[kind] || {}, keys = Object.keys(L).filter(function (k) { return L[k].bias; }).sort(function (a, b) { return L[b].n - L[a].n; });
+    var h = '<details class="fold"><summary>Ce tendințe are modelul pe fiecare ligă</summary>';
+    if (!keys.length) return h + '<div class="note">Se calculează de la ' + META.bet_rules.bias_min_n + " meciuri evaluate pe ligă; încă nu sunt destule.</div></details>";
+    function cell(d) { return '<td class="n num">' + (d.diff >= 0 ? "+" : "−") + Math.abs(d.diff * 100).toFixed(1).replace(".", ",") + (d.sig ? " ●" : "") + "</td>"; }
+    return h + '<table class="cmp"><tr><th>Ligă</th><th class="n">Meciuri</th><th class="n">Gazdă</th><th class="n">Egal</th><th class="n">Oaspete</th><th class="n">Peste 2.5</th></tr>' + keys.map(function (k) {
+      var b = L[k].bias.markets; return "<tr><td>" + esc(compName(k)) + '</td><td class="n num">' + L[k].bias.n + "</td>" + cell(b.H) + cell(b.D) + cell(b.A) + cell(b.O25) + "</tr>";
+    }).join("") + '</table><div class="note">Diferența, în puncte procentuale, = ce a spus modelul în medie minus cât a ieșit: <b>+</b> = a dat prea mult acelui rezultat, <b>−</b> = prea puțin. ● = depășește 2 erori standard. Cu 4 piețe pe ligă, e normal ca din ' + (keys.length * 4) + " celule 1–2 să iasă ● din întâmplare: un singur ● nu înseamnă că modelul greșește sistematic acolo. Semnalul real e același semn, săptămână după săptămână.</div></details>";
+  }
+  function weekLabel(w) { var e = new Date(pd(w).getTime() + 6 * 864e5).toISOString().slice(0, 10); return (w.slice(5, 7) === e.slice(5, 7) ? String(+w.slice(8)) : sdate(w)) + "–" + sdate(e); }
+  function weekSvg(rows, kind) {
+    var slot = 46, padL = 34, padR = 10, padT = 14, padB = 40, H = 200, W = padL + padR + rows.length * slot, ih = H - padT - padB;
+    function y(v) { return padT + ih * (1 - v); }
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Acuratețe 1X2 pe săptămâni"><defs><pattern id="hat2" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="var(--surface)" stroke-width="2"/></pattern></defs>';
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (g) { s += '<line class="gl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(g) + '" y2="' + y(g) + '"/><text class="ax" x="' + (padL - 6) + '" y="' + (y(g) + 3.5) + '" text-anchor="end">' + Math.round(g * 100) + "%</text>"; });
+    rows.forEach(function (r, i) {
+      var v = r.x12 ? r.x12.hit : 0, x = padL + i * slot + 7, w = slot - 14, bh = Math.max(1, ih * v), by = y(v), rr = Math.min(4, bh);
+      var tip = weekLabel(r.w) + " · " + (kind === "forward" ? "real (ante-meci)" : "reconstituit") + " · " + nm(r.n, "meci", "meciuri") + " · 1X2 corect " + P(v) + " · dacă pariai mereu gazda " + P(r.base_home) + (r.main ? " · pronostic principal " + P(r.main.hit) + " (" + r.main.n + ")" : "") + (r.log_loss != null ? " · log-loss " + r.log_loss.toFixed(3) : "") + (r.n < 15 ? " · puține meciuri: cifra sare mult" : "");
+      s += '<path class="wbar ' + (kind === "forward" ? "f" : "r") + (r.n < 15 ? " low" : "") + '" data-tip="' + esc(tip) + '" d="M' + x + " " + (by + bh) + "V" + (by + rr) + "Q" + x + " " + by + " " + (x + rr) + " " + by + "H" + (x + w - rr) + "Q" + (x + w) + " " + by + " " + (x + w) + " " + (by + rr) + "V" + (by + bh) + 'Z"/>';
+      if (kind === "retro") s += '<path d="M' + x + " " + (by + bh) + "V" + by + "H" + (x + w) + "V" + (by + bh) + 'Z" fill="url(#hat2)" pointer-events="none"/>';
+      s += '<line class="basetick" x1="' + (x - 4) + '" x2="' + (x + w + 4) + '" y1="' + y(r.base_home) + '" y2="' + y(r.base_home) + '" pointer-events="none"/>';
+      s += '<text class="ax" x="' + (x + w / 2) + '" y="' + (H - 24) + '" text-anchor="middle">' + esc(sdate(r.w)) + '</text><text class="ax" x="' + (x + w / 2) + '" y="' + (H - 11) + '" text-anchor="middle">n=' + r.n + "</text>";
+    });
+    return s + "</svg>";
+  }
+  function weeklyHtml(H, kind) {
+    var W = (H.weekly || {})[kind] || [];
+    if (!W.length) return '<div class="empty">Încă nicio săptămână cu meciuri evaluate.</div>';
+    var h = '<div class="legend2"><span><i class="' + (kind === "forward" ? "f" : "r") + '"></i>1X2 corect</span><span><i class="t"></i>dacă pariai mereu gazda</span><span>săptămâna = luni–duminică</span></div><div class="chart" id="ch2">' + weekSvg(W, kind) + "</div>";
+    h += '<table class="cmp"><tr><th>Săptămâna</th><th class="n">Meciuri</th><th class="n">1X2 corect [95%]</th><th class="n">Mereu gazda</th><th class="n">Pronostic</th><th class="n">Peste/Sub 2.5</th></tr>' + W.slice().reverse().map(function (r) {
+      return "<tr><td>" + esc(weekLabel(r.w)) + '</td><td class="n num">' + r.n + '</td><td class="n">' + rateCi(r.x12) + '</td><td class="n num">' + P(r.base_home) + '</td><td class="n">' + (r.main ? P(r.main.hit) + " <small>(" + r.main.n + ")</small>" : "—") + '</td><td class="n num">' + (r.o25 ? P(r.o25.hit) : "—") + "</td></tr>";
+    }).join("") + "</table>";
+    var present = META.competitions.map(function (c) { return c.key; }).filter(function (k) { return W.some(function (r) { return r.comps && r.comps[k]; }); });
+    h += '<details class="fold"><summary>În fiecare săptămână, pe fiecare ligă (1X2: ieșite / meciuri)</summary><table class="cmp"><tr><th>Săptămâna</th>' + present.map(function (k) { return '<th class="n" title="' + esc(compName(k)) + '">' + esc(COMP[k].short) + "</th>"; }).join("") + "</tr>" +
+      W.slice().reverse().map(function (r) {
+        return "<tr><td>" + esc(weekLabel(r.w)) + "</td>" + present.map(function (k) { var c = r.comps && r.comps[k]; return c ? '<td class="cellw" title="' + esc(compName(k)) + ": " + P(c[0] / c[1]) + '">' + c[0] + "/" + c[1] + "</td>" : '<td class="cellw z">·</td>'; }).join("") + "</tr>";
+      }).join("") + "</table></details>";
+    return h;
+  }
+  function tierHtml(H, kind) {
+    var B = (H.bets || {})[kind] || {}, T = B.tiers || {}, W = B.weekly || [];
+    if (!TIER_KEYS.some(function (k) { return T[k]; })) return '<div class="empty">Încă niciun nivel evaluat de acest fel: apar după zile cu meciurile terminate.</div>';
+    var h = '<table class="cmp"><tr><th>Nivel</th><th class="n">Zile evaluate</th><th class="n">A ieșit [95%]</th><th class="n">Spus de model</th></tr>' + TIER_KEYS.map(function (k) {
+      var t = T[k]; return "<tr><td><b>" + TIER_INFO[k].name + "</b><br><small>" + TIER_INFO[k].txt + '</small></td><td class="n num">' + (t ? t.n : 0) + '</td><td class="n">' + (t ? "<b>" + P(t.hit) + '</b> <small class="nw">' + Math.round(t.ci[0] * 100) + "–" + Math.round(t.ci[1] * 100) + "</small>" : "—") + '</td><td class="n num">' + (t ? P(t.avg_p) : "—") + "</td></tr>";
+    }).join("") + "</table>";
+    if (W.length) h += '<table class="cmp"><tr><th>Săptămâna</th>' + TIER_KEYS.map(function (k) { return '<th class="n">' + TIER_INFO[k].name + "</th>"; }).join("") + "</tr>" + W.slice().reverse().map(function (r) {
+      return "<tr><td>" + esc(weekLabel(r.w)) + "</td>" + TIER_KEYS.map(function (k) { var t = r.tiers[k]; return t && t.n ? '<td class="cellw">' + t.hits + "/" + t.n + "</td>" : '<td class="cellw z">·</td>'; }).join("") + "</tr>";
+    }).join("") + "</table>";
+    return h + '<div class="note">Fiecare zi cu meciurile terminate dă un singur rezultat pe nivel: a ieșit sau nu (la «mediu», ies amândouă selecțiile). «Spus de model» = probabilitatea medie dată. Dacă cele două se țin aproape, modelul își cunoaște limitele; o zi sau două nu spun nimic, contează seria lungă. Aici nu calculez profit: depinde de cotele pe care le primești tu.</div>';
+  }
+  function renderDash() {
+    var el = $("dash"), H = DATA.history;
+    if (!H) { el.innerHTML = '<div class="panel"><h2>Istoric</h2><div class="note">Această pagină a fost generată fără registru de predicții. Rulează cu un folder de istoric (README, «Istoric și învățare») ca să se adune predicțiile tale și să se compare cu rezultatele.</div></div>'; return; }
+    var L = H.ledger, F = H.forward, R = H.retro, h = "";
+    h += '<div class="panel"><h2>Istoric: ce am prezis vs ce s-a întâmplat</h2>' +
+      '<div class="note"><b>Real (ante-meci)</b> = predicții scrise în registru înainte de meci, cu rezultatul necunoscut în acel moment; se adună de la prima ta rulare și nu se mai modifică. <b>Reconstituit</b> = meciuri deja jucate, prezise «ca din trecut» (model antrenat doar pe trecut): util ca să ai cifre de la început, dar nu e o predicție făcută live. Cele două nu se amestecă.</div>' +
+      '<div class="note">În registru: ' + nm(L.matches, "meci", "meciuri") + " (" + L.snapshots + " rânduri); real cu rezultat: <b>" + L.forward_resolved + "</b>, real în așteptare: <b>" + L.forward_pending + "</b>, reconstituite: <b>" + L.retro_resolved + "</b>" + (L.first_forward ? ". Prima predicție reală: " + esc(L.first_forward.replace("T", " ")) + " UTC." : ". Încă nicio predicție reală: apar după prima rulare cu meciuri viitoare.") + "</div>";
+    h += '<table class="cmp"><tr><th>Cât a ieșit</th><th>Real (ante-meci)</th><th>Reconstituit</th></tr>' +
+      [["Rezultat 1X2 corect", "x12"], ["Pronostic principal (1 / 2 / 1X / X2)", "main"], ["Pronostic goluri", "goals"], ["Peste/Sub 2.5 (partea > 50%)", "o25"], ["Ambele marchează (partea > 50%)", "btts"], ["Scor exact", "score"]].map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + rateCell(F[r[1]]) + "</td><td>" + rateCell(R[r[1]]) + "</td></tr>"; }).join("") +
+      "<tr><td>Dacă pariai mereu gazda</td><td>" + (F.n ? "<b>" + P(F.base_home) + "</b>" : "<small>—</small>") + "</td><td>" + (R.n ? "<b>" + P(R.base_home) + "</b>" : "<small>—</small>") + "</td></tr>" +
+      ((F.n_market || R.n_market) ? "<tr><td>1X2 al modelului singur, fără cote <small>(pe aceleași meciuri; la " + (F.n_market || 0) + " din cele reale și " + (R.n_market || 0) + " din cele reconstituite probabilitățile afișate sunt ale pieței)</small></td><td>" + rateCell(F.x12_model) + "</td><td>" + rateCell(R.x12_model) + "</td></tr>" : "") +
+      [["Log-loss (mai mic = mai bine)", "log_loss"], ["RPS (mai mic = mai bine; ține cont că 1 e mai aproape de X decât de 2)", "rps"], ["Brier (mai mic = mai bine)", "brier"]].map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + (F.n && F[r[1]] != null ? '<span class="num">' + F[r[1]].toFixed(3) + "</span>" : "<small>—</small>") + "</td><td>" + (R.n && R[r[1]] != null ? '<span class="num">' + R[r[1]].toFixed(3) + "</span>" : "<small>—</small>") + "</td></tr>"; }).join("") + "</table>";
+    h += '<div class="note">Cu puține meciuri, procentele sar mult: citește intervalul de încredere, nu doar procentul. «Mereu gazda» e baza cu care se compară 1X2.</div></div>';
+    var hk = hkKind(H), hkNote = hk === "retro" && !H.forward.n ? '<div class="note">Încă n-am predicții reale evaluate (se adună din prima rulare cu meciuri viitoare): ce vezi sunt meciuri deja jucate, prezise «ca din trecut».</div>' : "";
+    h += '<div class="panel"><div class="ptitle"><h2>Acuratețe pe ligă</h2>' + hkSwitch(H, hk) + "</div>" + learnLine(H) + hkNote + leagueHtml(H, hk) + biasHtml(H, hk) + "</div>";
+    h += '<div class="panel"><div class="ptitle"><h2>Acuratețe pe săptămână</h2>' + hkSwitch(H, hk) + "</div>" + weeklyHtml(H, hk) + "</div>";
+    h += '<div class="panel"><div class="ptitle"><h2>Cele 3 pariuri: cât au ieșit</h2>' + hkSwitch(H, hk) + "</div>" + tierHtml(H, hk) + "</div>";
+    var rows = H.daily_retro.map(function (r) { return { d: r.d, kind: "retro", n: r.n, v: r.x12, main: r.main }; }).concat(H.daily_forward.map(function (r) { return { d: r.d, kind: "forward", n: r.n, v: r.x12, main: r.main }; }));
+    rows.sort(function (a, b) { return a.d < b.d ? -1 : (a.d > b.d ? 1 : (a.kind < b.kind ? -1 : 1)); }); rows = rows.slice(-45);
+    h += '<div class="panel"><h2>Acuratețe pe zile</h2><div class="note">Fiecare coloană = o zi: procentul de meciuri la care favoritul modelului a ieșit. Apasă pe o coloană ca să vezi meciurile zilei.</div>' +
+      '<div class="legend2"><span><i class="f"></i>real (ante-meci)</span><span><i class="r"></i>reconstituit</span><span><i class="l"></i>acuratețe cumulată (real)</span></div>';
+    h += rows.length ? '<div class="chart" id="ch1">' + barsSvg(rows) + "</div>" : '<div class="empty">Nu e încă nicio zi cu meciuri evaluate.</div>';
+    h += rows.length ? '<details class="fold"><summary>Tabel pe zile</summary><table class="cmp"><tr><th>Ziua</th><th>Tip</th><th class="n">Meciuri</th><th class="n">1X2</th><th class="n">Pronostic</th><th class="n">Peste/Sub 2.5</th><th class="n">Ambele marchează</th></tr>' +
+      rows.slice().reverse().map(function (r) { var d = (r.kind === "forward" ? H.daily_forward : H.daily_retro).filter(function (x) { return x.d === r.d; })[0]; return '<tr><td><button class="link" data-goday="' + esc(r.d) + '">' + esc(dlabel(r.d)) + "</button></td><td>" + (r.kind === "forward" ? "real" : "reconstituit") + '</td><td class="n num">' + r.n + '</td><td class="n num">' + P(d.x12) + '</td><td class="n num">' + (d.main ? P(d.main.hit) + " <small>(" + d.main.n + ")</small>" : "—") + '</td><td class="n num">' + (d.o25 == null ? "—" : P(d.o25)) + '</td><td class="n num">' + (d.btts == null ? "—" : P(d.btts)) + "</td></tr>"; }).join("") + "</table></details>" : "";
+    h += "</div>";
+    var rf = H.reliability_forward.x12 || [], rr = H.reliability_retro.x12 || [], of = H.reliability_forward.o25 || [], or_ = H.reliability_retro.o25 || [];
+    h += '<div class="panel"><h2>Cât de bine știe ce spune</h2><div class="note">Pe axa orizontală: ce probabilitate a dat modelul; pe verticală: cât a ieșit de fapt, pentru meciuri cu probabilități asemănătoare. Punctele pe diagonală = model bine calibrat; sub diagonală = prea încrezător.</div>' +
+      '<div class="legend2"><span><i class="f"></i>real</span><span><i class="r"></i>reconstituit</span></div><div style="display:flex;gap:18px;flex-wrap:wrap">' +
+      '<div><h3>Favoritul 1X2</h3><div class="chart">' + (rf.length || rr.length ? reliabSvg(rf, rr) : '<div class="note">Încă prea puține meciuri.</div>') + '</div></div>' +
+      '<div><h3>Peste 2.5 goluri</h3><div class="chart">' + (of.length || or_.length ? reliabSvg(of, or_) : '<div class="note">Încă prea puține meciuri.</div>') + "</div></div></div></div>";
+    var B = H.bets || {}, bf = B.forward || {}, br = B.retro || {};
+    function brow(lab, k) { function c(x) { return x ? "<b>" + P(x.hit) + "</b> <small>din " + x.n + " · spus " + P(x.avg_p) + "</small>" : "<small>—</small>"; } return "<tr><td>" + lab + "</td><td>" + c(bf[k]) + "</td><td>" + c(br[k]) + "</td></tr>"; }
+    function browT(lab, k) { function c(x) { x = x && x.tiers && x.tiers[k]; return x ? "<b>" + P(x.hit) + "</b> <small>din " + x.n + " · spus " + P(x.avg_p) + "</small>" : "<small>—</small>"; } return "<tr><td>" + lab + "</td><td>" + c(bf) + "</td><td>" + c(br) + "</td></tr>"; }
+    function browC(lab, k) { function c(x) { x = x && x.combos && x.combos[k]; return x ? "<b>" + P(x.hit) + "</b> <small>din " + x.n + " · spus " + P(x.avg_p) + "</small>" : "<small>—</small>"; } return "<tr><td>" + lab + "</td><td>" + c(bf) + "</td><td>" + c(br) + "</td></tr>"; }
+    h += '<div class="panel"><h2>Pariurile propuse: cât au ieșit</h2><table class="cmp"><tr><th></th><th>Real (ante-meci)</th><th>Reconstituit</th></tr>' + browT("Sigur", "safe") + browT("Mediu (bilet de 2)", "medium") + browT("Riscant (eveniment neobișnuit)", "risky") + brow("Pariuri simple", "singles") + brow("Bilete combinate (toate selecțiile)", "ticket") + brow("Evenimente neobișnuite", "odd") + browC("Dublă de duble șanse", "dc2") + browC("Triplă de duble șanse", "dc3") + browC("Dublă de goluri", "goals2") + browC("Bilet lung (4 selecții)", "long4") + browC("În același meci", "sgp") + browC("Dublă de neobișnuite", "weird2") + "</table>" +
+      '<div class="note">«Spus» = probabilitatea medie dată de model; «ieșit» = rata reală. Dacă ele se apropie, modelul își cunoaște limitele. Aici nu calculez profit: nu știu ce cote ai primit tu, iar la cota corectă (1 ÷ probabilitate) câștigul așteptat e zero prin construcție. Pentru campionate am testat separat contra cotelor Bet365 (panoul «Față de piață»).</div></div>';
+    var mk = H.markets_forward.length ? H.markets_forward : H.markets_retro;
+    if (mk.length) h += '<div class="panel"><h2>Pe tipuri de pronostic</h2><table class="cmp"><tr><th>Pronostic</th><th class="n">Meciuri</th><th class="n">Spus</th><th class="n">Ieșit</th></tr>' + mk.map(function (m) { return "<tr><td>" + esc(m.code) + '</td><td class="n num">' + m.n + '</td><td class="n num">' + P(m.p) + '</td><td class="n num"><b>' + P(m.hit) + "</b></td></tr>"; }).join("") + '</table><div class="note">' + (H.markets_forward.length ? "Doar predicții reale (ante-meci)." : "Încă n-am predicții reale evaluate: sunt cifrele reconstituite.") + "</div></div>";
+    h += renderMarket(H);
+    h += renderJournal() + exportHtml(H);
+    var KN = { cup: "Champions League", league: "Campionate", euro2: "Europa + Conference League" }, MN = { x12: "1X2", o25: "Peste 2.5", btts: "Ambele marchează" };
+    h += '<div class="panel learn"><h2>Învăț din istoric?</h2><div class="note">Două lucruri se întâmplă la fiecare rulare. (1) Modelul se reantrenează cu rezultatele noi (ratinguri Elo, formă, goluri): asta e «învățarea» principală și e automată. (2) Din registru încerc să învăț o mică corecție de calibrare (dacă modelul ar fi sistematic prea încrezător sau prea prudent). O aplic <b>numai</b> dacă, testată cronologic (antrenată pe trecut, verificată pe viitor), îmbunătățește clar log-loss-ul, cu interval de încredere 95% peste zero și cel puțin ' + H.learning.min_n + " meciuri cu rezultat. Altfel rămâne oprită. Pe date istorice mari, modelul era deja bine calibrat, deci e firesc să vezi mai jos «inactivă».</div>" +
+      Object.keys(H.learning.kinds).map(function (k) {
+        var c = H.learning.kinds[k];
+        return "<h3>" + esc(KN[k] || k) + "</h3>" + Object.keys(c.markets).map(function (m) {
+          var g = c.markets[m];
+          return '<div class="lrow"><b>' + MN[m] + '</b><span class="lk ' + (g.passed ? "on" : "off") + '">' + (g.passed ? "ACTIVĂ" : "inactivă") + "</span><small>" + esc(g.reason) + " · " + g.n + " meciuri cu rezultat" +
+            (g.delta == null ? "" : ", test pe " + g.n_eval + ": îmbunătățire log-loss " + g.delta.toFixed(4) + " [" + g.ci[0].toFixed(4) + "; " + g.ci[1].toFixed(4) + "]") + "</small></div>";
+        }).join("");
+      }).join("") + "</div>";
+    h = h.replace(/<table class="cmp">/g, '<div class="scroll"><table class="cmp">').replace(/<\/table>/g, "</table></div>");
+    el.innerHTML = '<div class="dash">' + h + "</div>";
+    var c1 = document.getElementById("ch1"); if (c1) c1.scrollLeft = c1.scrollWidth;
+    var c2 = document.getElementById("ch2"); if (c2) c2.scrollLeft = c2.scrollWidth;
+  }
+  /* ---------- simulări de clasament ---------- */
+  function simP(x, c) {
+    if (x == null) return "—";
+    if (c.n_left === 0) return x >= 0.9995 ? "100%" : (x <= 0.0005 ? "0%" : P(x));
+    if (x >= 0.9995) return ">99.9%";
+    if (x < 0.0005) return "<0.1%";
+    if (x >= 0.995) return (x * 100).toFixed(1) + "%";                 // P() ar arăta «100%» pentru 99,6%: nu arăt certitudine unde nu e
+    return P(x);
+  }
+  function simCols(c) {
+    var f = c.fmt;
+    if (c.kind === "uefa") return [["top8", "Top 8 (direct în optimi)"], ["po", "Baraj (locurile 9–24)"], ["out", "Eliminat (25–36)"]];
+    var cols = [["title", "Titlu"], ["top", "Primele " + f.top], ["rel", "Retro\u00ADgradare (ultimele " + f.rel + ")"]];
+    if (f.relpo) cols.push(["relpo", "Baraj retro\u00ADgradare"]);
+    return cols;
+  }
+  function simDist(r, c) {
+    var T = r.pos.length, mx = Math.max.apply(null, r.pos) || 1, f = c.fmt, i, bars = "", best = 0;
+    for (i = 0; i < T; i++) {
+      if (r.pos[i] > r.pos[best]) best = i;
+      var z = c.kind === "uefa" ? (i < f.direct ? 1 : (i < f.playoff ? 2 : 3)) : (i < f.top ? 1 : (i >= T - f.rel - (f.relpo || 0) ? 3 : 2));
+      bars += '<i class="z' + z + '" style="height:' + Math.max(1, Math.round(r.pos[i] / mx * 100)) + '%" title="Locul ' + (i + 1) + ": " + (r.pos[i] / 10).toFixed(1) + '%"></i>';
+    }
+    var lab = c.kind === "uefa" ? "locurile 1–" + f.direct + " (intensitate mare), " + (f.direct + 1) + "–" + f.playoff + " (medie), " + (f.playoff + 1) + "–" + T + " (mică)"
+      : "primele " + f.top + " (intensitate mare), mijlocul (medie), zona de retrogradare (mică)";
+    return '<div class="sxin"><div><b>' + esc(r.name) + '</b> — cel mai probabil locul ' + (best + 1) + " (" + (r.pos[best] / 10).toFixed(1) + '%), în medie locul ' + r.xpos.toFixed(1).replace(".", ",") + '.</div>' +
+      '<div class="dist" role="img" aria-label="Probabilitatea fiecărui loc final pentru ' + esc(r.name) + '">' + bars + '</div><div class="distax"><span>locul 1</span><span>locul ' + T + '</span></div>' +
+      '<div class="note">Fiecare bară = șansa de a termina exact pe acel loc (înălțime relativă la cea mai înaltă); ' + lab + ".</div></div>";
+  }
+  function renderSim() {
+    var el = $("simv"), SM = DATA.sims, h;
+    h = '<div class="dayhead"><h2>Simulări de clasament</h2><span class="sub">' + (SM && SM.n ? "Monte Carlo, " + SM.n.toLocaleString("ro-RO") + " de repetări, date de " + esc(sdate(SM.asof || META.today)) : "") + "</span></div>";
+    h += '<div class="bnote">Joacă sezonul rămas de ' + (SM && SM.n ? SM.n.toLocaleString("ro-RO") : "mii de") + ' ori, cu probabilitățile modelului pentru fiecare meci rămas (cu piața ca bază acolo unde există cote), și numără cum se termină. ' +
+      '<b>Nu e validat istoric</b>: n-am măsurat cât de bine ies astfel de probabilități față de clasamente reale. Folosește ratingurile de azi, înghețate (fără accidentări, transferuri, rotații, motivație), meciurile sunt independente, iar departajarea e simplificată (puncte, golaveraj, goluri marcate, apoi sorț). ' +
+      "Eroarea simulării e sub 0,4 puncte procentuale; eroarea modelului nu se vede aici și e mult mai mare.</div>";
+    if (!SM || SM.error || !SM.comps || !SM.comps.length) {
+      var why = !SM ? "Simulările nu sunt incluse în această pagină (rulate cu --no-sim)." : (SM.error ? "Simulările nu s-au putut calcula: " + esc(SM.error) : "Nicio competiție n-are calendar complet în datele de acum.");
+      var sk = SM && SM.skipped ? SM.skipped.map(function (s) { return "<div>" + esc(s.label) + ": " + esc(s.reason) + "</div>"; }).join("") : "";
+      el.innerHTML = h + '<div class="empty">' + why + "</div>" + (sk ? '<div class="warnbox">' + sk + "</div>" : ""); return;
+    }
+    var keys = SM.comps.map(function (c) { return c.comp; });
+    if (keys.indexOf(S.sim) < 0) S.sim = keys[0];
+    var c = SM.comps.filter(function (x) { return x.comp === S.sim; })[0], cols = simCols(c), isCL = c.kind === "uefa";
+    h += '<div class="chips" role="group" aria-label="Competiția simulată">' + SM.comps.map(function (x) {
+      return '<button type="button" class="chip" data-sim="' + esc(x.comp) + '" aria-pressed="' + (x.comp === S.sim) + '">' + esc(x.label) + "</button>"; }).join("") + "</div>";
+    var warn = [];
+    if (c.n_overdue) warn.push(nm(c.n_overdue, "meci", "meciuri") + " din calendar " + (c.n_overdue === 1 ? "are" : "au") + " data trecută și niciun rezultat în date: simularea " + (c.n_overdue === 1 ? "îl tratează" : "le tratează") + " ca meciuri de jucat, deși s-au jucat deja. Actualizează datele înainte să te bazezi pe aceste cifre.");
+    if (c.last_result && (pd(META.today) - pd(c.last_result)) / 864e5 > 14) warn.push("Ultimul rezultat din date pentru această competiție: " + sdate(c.last_result) + " (" + Math.round((pd(META.today) - pd(c.last_result)) / 864e5) + " zile în urmă).");
+    if (c.kind === "domestic") warn.push("«Primele " + c.fmt.top + "» = locurile de Champions League în regula obișnuită; locurile în plus date de performanțele europene nu sunt modelate." + (c.fmt.relpo ? " Aici locul " + (c.n_teams - c.fmt.rel) + " joacă baraj de retrogradare (coloană separată)." : ""));
+    h += '<section class="simsc"><div class="meta"><span>' + esc(c.label) + " · " + c.n_teams + " echipe · " + c.n_played + " meciuri jucate, " + c.n_left + " rămase" +
+      (c.n_left ? " (" + c.n_market + " cu piața ca bază" + (c.n_calibrated ? ", " + c.n_calibrated + " recalibrate" : "") + ")" : " — clasament final") + "</span></div>";
+    if (warn.length) h += '<div class="warnbox">' + warn.map(function (w) { return "<div>" + w + "</div>"; }).join("") + "</div>";
+    h += '<div class="simt"><table class="sim"><thead><tr><th class="tm">Echipa</th><th>J</th><th>Pct</th><th>Puncte la final<br><small>medie (interval 80%)</small></th>' +
+      cols.map(function (k) { return "<th>" + k[1] + "</th>"; }).join("") + "</tr></thead><tbody>";
+    c.rows.forEach(function (r, i) {
+      var key = c.comp + "|" + r.id, open = !!S.simOpen[key];
+      h += '<tr class="' + (open ? "open" : "") + '"><td class="tm"><button type="button" data-st="' + esc(key) + '" aria-expanded="' + open + '" title="Arată distribuția locurilor finale"><span class="rk">' + (i + 1) + "</span>" + esc(r.name) + "</button></td>" +
+        '<td class="num">' + r.gp + '</td><td class="num"><b>' + r.pts + "</b></td>" +
+        '<td class="num">' + (c.n_left ? r.xpts.toFixed(1) + " <small>(" + r.q[0] + "–" + r.q[2] + ")</small>" : r.pts) + "</td>" +
+        cols.map(function (k) { var v = r[k[0]]; return '<td class="pc num' + (v != null && v >= 0.5 ? " hi" : "") + '" style="--p:' + (v == null ? 0 : (v * 100).toFixed(1)) + '">' + simP(v, c) + "</td>"; }).join("") + "</tr>";
+      if (open) h += '<tr class="sx"><td colspan="' + (4 + cols.length) + '">' + simDist(r, c) + "</td></tr>";
+    });
+    h += "</tbody></table></div>";
+    h += '<div class="note">Ordonat după locul final așteptat. «J» = meciuri jucate, «Pct» = puncte acum. Apasă pe o echipă pentru distribuția locurilor. ' + (isCL ? "Primele 8 merg direct în optimi, locurile 9–24 joacă baraj, restul sunt eliminate." : "") + "</div></section>";
+    var sk2 = (SM.skipped || []);
+    if (sk2.length) h += '<details class="fold bnote"><summary>' + nm(sk2.length, "competiție nesimulată", "competiții nesimulate") + '</summary><div class="bnote">' + sk2.map(function (s) { return "<div><b>" + esc(s.label) + "</b>: " + esc(s.reason) + "</div>"; }).join("") +
+      "<div>Simulez doar competițiile cu calendar COMPLET în date (fiecare meci rămas are o matrice de scor); altfel cifrele ar fi inventate.</div></div></details>";
+    el.innerHTML = '<div class="sims">' + h + "</div>";
+    simWidth();
+  }
+  function simWidth() { var w = document.querySelector("#simv .simt"); if (w) w.style.setProperty("--simw", w.clientWidth + "px"); }
+  window.addEventListener("resize", simWidth);
+  function showTab() {
+    var t = S.tab;
+    document.body.setAttribute("data-tab", t);
+    $("day").hidden = t !== "match"; $("betsv").hidden = t !== "bets"; $("simv").hidden = t !== "sim"; $("histv").hidden = t !== "hist"; document.querySelector(".controls").hidden = t !== "match";
+    Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === t)); });
+    if (t === "match" || t === "bets") renderStrip();
+    if (t === "match") renderDay(); else if (t === "bets") renderBets(); else if (t === "sim") renderSim(); else { renderDash(); renderTrack(); renderAbout(); }
+  }
+
+  /* ---------- evenimente ---------- */
+  function setDay(d, keepScroll) { S.day = d; renderStrip(); if (S.tab === "bets") renderBets(); else renderDay(); renderTrack(); if (!keepScroll) window.scrollTo({ top: 0 }); }
+  function step(dir) { var i = days.indexOf(S.day); var j = Math.min(days.length - 1, Math.max(0, i + dir)); if (j !== i) setDay(days[j]); }
+  document.getElementById("prev").addEventListener("click", function () { step(-1); });
+  document.getElementById("next").addEventListener("click", function () { step(1); });
+  document.getElementById("strip").addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (b) setDay(b.getAttribute("data-d"), true); });
+  document.getElementById("jump").addEventListener("change", function (e) {
+    var v = e.target.value; if (!v || !days.length) return;
+    var best = days.slice().sort(function (a, b) { return Math.abs(pd(a) - pd(v)) - Math.abs(pd(b) - pd(v)); })[0]; setDay(best);
+  });
+  document.getElementById("comps").addEventListener("click", function (e) { var b = e.target.closest("[data-comp]"); if (!b) return; var k = b.getAttribute("data-comp"); S.comps[k] = !S.comps[k]; store("comps", S.comps); renderDay(); renderTrack(); });
+  document.getElementById("sort").value = S.sort;
+  document.getElementById("sort").addEventListener("change", function (e) { S.sort = e.target.value; store("sort", S.sort); renderDay(); });
+  document.getElementById("onlypicks").checked = S.onlyPicks;
+  document.getElementById("onlypicks").addEventListener("change", function (e) { S.onlyPicks = e.target.checked; store("only", S.onlyPicks); renderDay(); });
+  document.getElementById("toggleall").addEventListener("click", function () {
+    var ms = dayMatches(S.day).filter(active); if (S.onlyPicks) ms = ms.filter(hasPick);
+    var all = ms.every(function (m) { return S.open[m.id]; }); ms.forEach(function (m) { S.open[m.id] = !all; }); renderDay();
+  });
+  document.getElementById("view").addEventListener("click", function (e) { var b = e.target.closest("[data-view]"); if (!b) return; S.view = b.getAttribute("data-view"); store("view", S.view); renderDay(); });
+  document.getElementById("day").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-more]");
+    if (b) {
+      var id = b.getAttribute("data-more"); S.open[id] = !S.open[id]; var y = window.scrollY; renderDay(); window.scrollTo({ top: y });
+      var nb = document.querySelector('[data-more="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); if (nb && nb.focus) nb.focus({ preventScroll: true });
+      return;
+    }
+    var d = e.target.closest("[data-d]"); if (d) setDay(d.getAttribute("data-d"));
+  });
+
+  document.querySelector(".tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tab]"); if (!b || b.getAttribute("data-tab") === S.tab) return;
+    S.tab = b.getAttribute("data-tab"); store("tab", S.tab); showTab(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var g = e.target.closest("[data-goday]"); if (!g) return;
+    var d = g.getAttribute("data-goday");
+    if (TOUCH && g.tagName.toLowerCase() === "path" && g !== lastBar) { lastBar = g; tipShow(e, g.getAttribute("data-tip")); return; }
+    if (days.indexOf(d) < 0) return;
+    tipHide(); lastBar = null; S.day = d; S.tab = "match"; store("tab", S.tab); showTab(); window.scrollTo({ top: 0 });
+  });
+  var lastBar = null;
+  document.getElementById("betsv").addEventListener("input", function (e) {
+    var inp = e.target.closest(".bo input"); if (!inp) return;
+    var lab = inp.closest(".bo"), v = inp.value.trim(), saved = store("odds") || {};
+    if (v) saved[lab.getAttribute("data-key")] = v; else delete saved[lab.getAttribute("data-key")];
+    store("odds", saved);
+    var key = lab.getAttribute("data-key");
+    Array.prototype.forEach.call(document.querySelectorAll("#betsv .bo"), function (o) {                      // aceeași selecție apare și într-un card de nivel, și în lista de pariuri: se actualizează împreună
+      if (o.getAttribute("data-key") !== key) return;
+      if (o !== lab) o.querySelector("input").value = inp.value;
+      o.querySelector(".vdw").innerHTML = verdict({ p: parseFloat(o.getAttribute("data-p")), value_ok: o.getAttribute("data-ok") === "1" }, parseFloat(v.replace(",", ".")));
+    });
+  });
+  document.getElementById("day").addEventListener("input", function (e) {
+    var inp = e.target.closest(".cmpbox input"); if (!inp) return;
+    var box = inp.closest(".cmpbox"), mid = box.getAttribute("data-mid"), vals = [], m = null, i;
+    box.querySelectorAll("input").forEach(function (x) { vals[+x.getAttribute("data-i")] = x.value.trim(); });
+    for (i = 0; i < ALL.length; i++) if (ALL[i].id === mid) { m = ALL[i]; break; }
+    if (!m) return;
+    var saved = store("cmp") || {}; if (vals.some(function (v) { return v; })) saved[mid] = vals; else delete saved[mid]; store("cmp", saved);
+    box.querySelector(".cmpout").innerHTML = cmpOut(m, vals);
+  });
+  document.getElementById("dash").addEventListener("input", function (e) {
+    var inp = e.target.closest(".jin"); if (!inp) return;
+    var key = inp.closest(".jrow").getAttribute("data-key"), f = inp.getAttribute("data-f") === "taken" ? "odds" : "clv", v = inp.value.trim(), st = store(f) || {};
+    if (v) st[key] = v; else delete st[key];
+    store(f, st);
+    var items = journalItems(), by = {}; items.forEach(function (i) { by[i.key] = i; });
+    $("jsum").innerHTML = journalSummary(items);
+    Array.prototype.forEach.call(document.querySelectorAll("#jpanel .jrow"), function (tr) {
+      var i = by[tr.getAttribute("data-key")];
+      tr.querySelector(".jclv").innerHTML = i ? jClv(i) : "<small>—</small>"; tr.querySelector(".jres").innerHTML = i ? jRes(i) : "<small>—</small>";
+    });
+  });
+  document.getElementById("dash").addEventListener("click", function (e) {
+    var sw = e.target.closest("[data-hk]");
+    if (sw) { S.hk = sw.getAttribute("data-hk"); store("hk", S.hk); var y = window.scrollY; renderDash(); window.scrollTo({ top: y }); return; }
+    var wb = e.target.closest(".wbar"); if (wb && TOUCH) { tipShow(e, wb.getAttribute("data-tip")); return; }
+    var b = e.target.closest("[data-copy]"); if (!b) return;
+    var box = b.parentNode.parentNode, ta = box.querySelector(".cpta"), st = b.parentNode.querySelector(".cpst"), text;
+    if (b.getAttribute("data-copy") === "journal") {
+      text = csvText(["date", "time", "type", "match", "selection", "p_model", "odds_taken", "odds_closing", "clv", "result", "profit_1u"], journalItems().map(function (i) {
+        return [i.date, i.t, i.type, i.label, i.text, i.p.toFixed(4), i.taken, i.closing || "", i.closing ? (i.taken / i.closing - 1).toFixed(4) : "", i.hit === null ? "" : (i.hit ? "1" : "0"), i.hit === null ? "" : (i.hit ? (i.taken - 1).toFixed(2) : "-1.00")];
+      }));
+    } else text = csvText(DATA.history.export.cols, DATA.history.export.rows);
+    copyText(text, ta, st);
+  });
+  document.getElementById("simv").addEventListener("click", function (e) {
+    var ch = e.target.closest("[data-sim]");
+    if (ch) { S.sim = ch.getAttribute("data-sim"); store("sim", S.sim); renderSim(); return; }
+    var st = e.target.closest("[data-st]");
+    if (st) { var k = st.getAttribute("data-st"); S.simOpen[k] = !S.simOpen[k]; var y = window.scrollY; renderSim(); window.scrollTo({ top: y }); var nb = document.querySelector('[data-st="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]'); if (nb && nb.focus) nb.focus({ preventScroll: true }); }
+  });
+  document.getElementById("betsv").addEventListener("change", function (e) {
+    if (e.target.id !== "budget") return;
+    var v = e.target.value.trim(); store("budget", v || null); renderBets(); var el = document.getElementById("budget"); if (el && v) el.focus();
+  });
+  var hv = document.getElementById("histv");
+  hv.addEventListener("mousemove", function (e) { var t = e.target.closest("[data-tip]"); if (t) tipShow(e, t.getAttribute("data-tip")); else tipHide(); });
+  hv.addEventListener("mouseleave", tipHide);
+  window.addEventListener("scroll", tipHide, { passive: true });
+
+  renderBanners(); renderFoot(); showTab();
+})();
+</script>

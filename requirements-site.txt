@@ -1,0 +1,7 @@
+# Doar ce are nevoie generatorul site-ului (build_site.py), fără pachetele grele ale notebook-urilor (lightgbm, optuna, soccerdata, matplotlib).
+pandas
+numpy
+scikit-learn
+scipy
+requests
+tzdata

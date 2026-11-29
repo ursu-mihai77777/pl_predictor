@@ -1,0 +1,112 @@
+# Tabloul zilei: se generează singur pe GitHub și se publică pe GitHub Pages (README, secțiunea 8.19).
+# Rulează de 6 ori pe zi (UTC): dimineața, la prânz, la 14:30 și 19:30 (cu ~30 de minute înainte de meciurile de la 15:00 / 20:00, când apar loturile de start), înainte de meciurile de seară și după ele (rezultate).
+# Istoricul predicțiilor (state/history), europa.csv și starea alertelor Telegram se salvează înapoi în depozit, ca să crească de la o rulare la alta.
+# Secrete (toate opționale): FOOTBALL_DATA_ORG_KEY, ODDS_API_KEY (cotele Europa / Conference / Champions League), API_FOOTBALL_KEY (loturi de start + absenți), TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (alerte).
+name: Tabloul zilei
+
+on:
+  schedule:
+    - cron: "20 6 * * *"
+    - cron: "20 12 * * *"
+    - cron: "30 14 * * *"
+    - cron: "20 17 * * *"
+    - cron: "30 19 * * *"
+    - cron: "50 22 * * *"
+  workflow_dispatch:
+    inputs:
+      telegram:
+        description: "Ce mesaje Telegram să trimit la rularea manuală"
+        type: choice
+        default: "auto"
+        options: ["auto", "morning", "evening", "stale", "all", "off"]
+
+permissions:
+  contents: write      # salvează istoricul și europa.csv
+  pages: write         # publică pagina
+  id-token: write      # cerut de actions/deploy-pages
+
+concurrency:
+  group: tabloul-zilei
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-site.txt
+
+      - name: Instalează dependențele
+        run: pip install -r requirements-site.txt
+
+      # Cache-ul The Odds API (răspunsuri + credite rămase) trece de la o rulare la alta prin cache-ul GitHub Actions, NU prin depozit:
+      # termenii The Odds API nu permit redistribuirea cotelor ca fișiere descărcabile (un depozit public ar face exact asta).
+      - name: Păstrează cache-ul The Odds API (în afara depozitului)
+        uses: actions/cache@v4
+        with:
+          path: state/history/odds_api_cache.json
+          key: odds-cache-${{ github.run_id }}
+          restore-keys: |
+            odds-cache-
+
+      - name: Generează site-ul
+        env:
+          PL_PREDICTOR_DIR: ${{ github.workspace }}/state
+          FOOTBALL_DATA_ORG_KEY: ${{ secrets.FOOTBALL_DATA_ORG_KEY }}   # opțional: fără cheie, programul vine din alte surse
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}                     # opțional: fără cheie, doar campionatele au cote (The Odds API, plan gratuit)
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}             # opțional: fără cheie, nu apar loturile de start / absenții (API-Football, plan gratuit)
+        run: |
+          mkdir -p state site
+          python build_site.py --out site/index.html --days-back 30 --days-ahead 14 --payload-json state/payload.json | tee site/jurnal.txt
+
+      - name: Alerte Telegram (opțional)
+        continue-on-error: true         # o alertă ratată nu oprește publicarea paginii
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ONLY: ${{ github.event.inputs.telegram }}            # gol la rularea programată: se alege după ora rulării
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: python telegram_alerts.py --payload state/payload.json --state state/telegram_state.json
+
+      - name: Salvează istoricul și europa.csv în depozit
+        run: |
+          git config user.name "tabloul-bot"
+          git config user.email "tabloul-bot@users.noreply.github.com"
+          git add state/history state/europa.csv
+          if [ -f state/telegram_state.json ]; then git add state/telegram_state.json; fi
+          if git diff --cached --quiet; then
+            echo "nimic nou de salvat"
+          else
+            git commit -m "istoric și date europene $(date -u +%F' '%H:%M)Z"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Anunță pe Telegram dacă rularea a eșuat
+        if: failure()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python telegram_alerts.py --notify-failure "Tabloul zilei: rularea a eșuat, pagina NU s-a actualizat. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
