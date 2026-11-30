@@ -162,9 +162,9 @@ def evening_message(payload: dict, site_url: str | None = None) -> str | None:
     return "\n".join(out)
 
 
-def stale_message(payload: dict, site_url: str | None = None) -> str | None:
-    """Avertisment când datele de sub predicții sunt vechi pentru competiții care joacă azi / mâine, când actualizarea europa.csv a eșuat sau când
-    meciuri recente n-au rezultat în date. None dacă nu e nimic de spus."""
+def stale_items(payload: dict, escape=esc) -> list[str]:
+    """Ce nu e în regulă cu datele de sub predicții (competiții care joacă azi / mâine cu date în urmă, actualizarea europa.csv eșuată, meciuri recente fără rezultat).
+    `escape`: cum se scapă textele (HTML pentru Telegram; `str` pentru e-mail, care își scapă singur textul)."""
     m = payload["meta"]
     today = m["today"]
     tomorrow = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
@@ -173,12 +173,21 @@ def stale_message(payload: dict, site_url: str | None = None) -> str | None:
     items = []
     for f in m.get("freshness", []):
         if f["comp"] in playing and f["level"] != "ok":
-            items.append(f"{esc(labels.get(f['comp'], f['comp']))}: " + (f"ultimul rezultat din date e de pe {day_label(f['last'])} ({f['days']} zile în urmă)" if f.get("last") else "niciun rezultat în date"))
+            items.append(f"{escape(labels.get(f['comp'], f['comp']))}: " + (f"ultimul rezultat din date e de pe {day_label(f['last'])} ({f['days']} zile în urmă)" if f.get("last") else "niciun rezultat în date"))
     ef = m.get("euro_fetch")
     if ef and ef.get("ok") is False:
         items.append("actualizarea automată a europa.csv (ESPN) a eșuat: meciurile și scorurile Europa / Conference League pot lipsi sau fi vechi")
     if m.get("n_missing_result"):
         items.append(f"{m['n_missing_result']} meciuri din ultimele zile n-au rezultat în date")
+    return items
+
+
+def stale_message(payload: dict, site_url: str | None = None) -> str | None:
+    """Avertisment când datele de sub predicții sunt vechi pentru competiții care joacă azi / mâine, când actualizarea europa.csv a eșuat sau când
+    meciuri recente n-au rezultat în date. None dacă nu e nimic de spus."""
+    m = payload["meta"]
+    today = m["today"]
+    items = stale_items(payload)
     if not items:
         return None
     out = [f"<b>Atenție: date vechi — {day_label(today)}</b>", "Predicțiile pornesc de la date incomplete:"] + [f"• {i}" for i in items]

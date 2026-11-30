@@ -22,7 +22,7 @@ DATA_SUFFIXES = (".json", ".csv", ".html", ".txt")
 def project_files() -> list[str]:
     """Doar ce are nevoie `build_site.py`: modulele .py din care e importat (analiză statică) + fișierele de date pe care le numesc ele + README / requirements."""
     names = {p.stem for p in HERE.glob("*.py")}
-    todo, seen, src = ["build_site"], set(), ""
+    todo, seen, src = ["build_site", "email_alerts"], set(), ""            # email_alerts nu e importat de build_site, dar notebook-ul îl rulează (Pasul 4b)
     while todo:
         m = todo.pop()
         if m in seen:
@@ -151,7 +151,11 @@ md("## Pasul 3. Cheia football-data.org (opțional, recomandat)\n"
    "pentru meciurile de azi și de mâine. Secret: Name `API_FOOTBALL_KEY`, Value: cheia, «Notebook access» pornit; fără el pagina se face la fel, fără aceste rânduri. "
    "**Informația se afișează și scoate absenții confirmați din tabelul «cine ar putea marca», dar NU schimbă probabilitățile 1X2**: pe 1135 de meciuri de Premier League testul n-a arătat niciun câștig peste cotele casei (README 8.21). "
    "Din Colab, fiind rulat de obicei dimineața, lotul de start de obicei nu e încă anunțat; automat pe GitHub (rulări la 14:30 și 19:30 UTC) are șanse mai bune. "
-   "**N-am putut testa serviciul pe date reale**; formatul răspunsului pentru accidentări e din memorie, deci dacă în log apar «rânduri care n-au putut fi citite», trimite-mi linia.")
+   "**N-am putut testa serviciul pe date reale**; formatul răspunsului pentru accidentări e din memorie, deci dacă în log apar «rânduri care n-au putut fi citite», trimite-mi linia.\n\n"
+   "**Pentru ponturile pe e-mail (Pasul 4b), tot opțional:** trei secrete, la fel (Name, Value, «Notebook access» pornit): `EMAIL_TO` (adresa ta; mai multe, separate prin virgulă), `EMAIL_USER` (contul din care se trimite) și `EMAIL_PASSWORD`. "
+   "**Cu Gmail** contul trebuie să aibă verificarea în doi pași pornită, iar `EMAIL_PASSWORD` e o «parolă pentru aplicații» de 16 caractere "
+   "(myaccount.google.com → Securitate → Parole pentru aplicații), **NU parola contului**; poți folosi chiar același cont pentru `EMAIL_TO` și `EMAIL_USER`. "
+   "Alt furnizor: adaugă și `EMAIL_HOST` (și `EMAIL_PORT`; implicit 465 cu SSL, orice alt port cere STARTTLS). Parola nu se afișează nicăieri.")
 code("import getpass, os\n"
      "\n"
      "FDORG_KEY = None\n"
@@ -179,6 +183,21 @@ code("import getpass, os\n"
      "except Exception:\n"
      "    pass            # fără secret: nu apar loturile de start / absenții\n"
      'print("cheie API-Football:", "da" if API_FOOTBALL_KEY else "nu (fără loturi de start / absenți)")\n'
+     "\n"
+     "# e-mail (opțional): secretele trec în mediul acestei sesiuni; valorile NU se afișează\n"
+     "try:\n"
+     "    from google.colab import userdata\n"
+     "except Exception:\n"
+     "    userdata = None\n"
+     'for _k in ("EMAIL_TO", "EMAIL_USER", "EMAIL_PASSWORD", "EMAIL_HOST", "EMAIL_PORT", "EMAIL_FROM"):\n'
+     "    try:\n"
+     "        _v = userdata.get(_k) if userdata else None\n"
+     "    except Exception:\n"
+     "        _v = None            # secretul nu există sau notebook-ul n-are acces\n"
+     "    if _v:\n"
+     "        os.environ[_k] = _v\n"
+     '_mail_ok = all(os.environ.get(_k) for _k in ("EMAIL_TO", "EMAIL_USER", "EMAIL_PASSWORD"))\n'
+     'print("e-mail:", "configurat (Pasul 4b poate trimite)" if _mail_ok else "nu (fără ponturi pe e-mail)")\n'
      "\n"
      '_data = "/content/drive/MyDrive/pl_predictor_data" if USE_DRIVE else "/content/pl_predictor_data"\n'
      'os.environ["PL_PREDICTOR_DIR"] = _data      # aici se salvează datele descărcate\n'
@@ -235,7 +254,7 @@ code("import glob, importlib, inspect, os, sys\n"
      "importlib.invalidate_caches()\n"
      'build_site = importlib.import_module("build_site")\n'
      "\n"
-     '_need = ("euro_fetch", "odds_api_key", "simulate", "availability_key")\n'
+     '_need = ("euro_fetch", "odds_api_key", "simulate", "availability_key", "with_stats")\n'
      "_lipsa = [p for p in _need if p not in inspect.signature(build_site.build).parameters]\n"
      "if _lipsa:\n"
      '    raise SystemExit(f"build_site a fost încărcat din {build_site.__file__} și îi lipsesc parametrii {_lipsa}: e o copie VECHI a codului, nu cea din notebook (versiunea {CODE_VERSION}). Trimite-mi acest mesaj.")\n'
@@ -259,6 +278,27 @@ code("import glob, importlib, inspect, os, sys\n"
      'h = payload["history"]["ledger"] if payload.get("history") else None\n'
      'if h:\n'
      '    print(f"Registru: {h[\'matches\']} meciuri; predicții reale cu rezultat: {h[\'forward_resolved\']}, în așteptare: {h[\'forward_pending\']}. Folder: " + os.environ["PL_PREDICTOR_DIR"] + "/history")')
+
+md("## Pasul 4b (opțional). Trimite ponturile pe e-mail\n"
+   "Folosește `payload`-ul făcut la Pasul 4 (deci rulează Pasul 4 întâi). **Rulează-l înainte de meciuri.** Alegi ce se trimite: `\"morning\"` = ponturile zilei (pariurile propuse, clasamentul meciurilor după șansă, statisticile propuse "
+   "cu nota și cât au ieșit în test, toate meciurile cu 1X2); `\"prematch\"` = doar meciurile care încep în cel mult 90 de minute, cu loturile de start dacă ai `API_FOOTBALL_KEY`; `\"evening\"` = ce a ieșit; `\"all\"` = cele trei. "
+   "Un fel de mesaj pleacă o singură dată pe zi (starea e în Drive, `pl_predictor_data/email_state.json`), deci poți rula celula de mai multe ori fără să primești duplicate. "
+   "**Prima dată pune `EMAIL_TEST = True`**: trimite un mesaj de probă și arată dacă parola și serverul merg (verifică și dosarul Spam). "
+   "Dacă folosești și GitHub Actions cu aceleași secrete, nu rula ambele pentru același fel de mesaj: ai primi dublu.\n\n"
+   "**Ce NU promit:** ponturile din e-mail sunt cele din pagină, cu aceleași limite: în testul meu piața (cotele casei) a fost mai precisă decât modelul, iar statisticile (cornere, cartonașe, suturi, faulturi) nu au cote de comparat. "
+   "Din sandbox n-am putut încerca un server SMTP real: trimiterea am testat-o pe servere locale false, deci primul e-mail real (de probă) e testul adevărat.")
+code("import email_alerts, cups_site\n"
+     "\n"
+     'EMAIL_KIND = "morning"      # "morning" | "prematch" | "evening" | "all"\n'
+     "EMAIL_TEST = False          # True = trimite doar un e-mail de probă (verifică parola și serverul)\n"
+     "EMAIL_DRY_RUN = False       # True = arată mesajul aici, fără să-l trimită și fără să scrie starea\n"
+     "\n"
+     "_st = email_alerts.settings_from_env(os.environ)\n"
+     "if EMAIL_TEST:\n"
+     '    email_alerts.send_plain(_st, email_alerts.test_email(), what="probă")\n'
+     "else:\n"
+     '    _rep = email_alerts.run(cups_site.clean(payload), os.path.join(os.environ["PL_PREDICTOR_DIR"], "email_state.json"), _st, only=EMAIL_KIND, dry_run=EMAIL_DRY_RUN)\n'
+     '    print("trimise:", _rep["sent"] or "nimic", "· sărite:", _rep["skipped"] or "nimic", "· erori:", _rep["errors"] or "niciuna")')
 
 md("## Pasul 5. Vezi pagina aici și descarc-o\n"
    "Prima celulă o afișează în Colab. A doua o descarcă: deschide fișierul `index.html` din folderul Descărcări cu dublu clic (se deschide în browser) — "
@@ -290,6 +330,9 @@ md("## Dacă ceva nu merge\n"
    "* **Pagina nu arată rândul «Piață» la meciuri** — football-data.co.uk nu a răspuns sau și-a schimbat formatul: în «Istoric → Față de piață → Surse de cote la ultima rulare» vezi pe fișier ce a mers și ce nu. Restul paginii nu depinde de cote.\n"
    "* **Mesaje cu 429** (prea multe cereri) — așteaptă 1–2 minute și rulează Pasul 4 din nou.\n"
    "* **Cupele europene n-au cote de la casă** — normal fără secretul `ODDS_API_KEY` (Pasul 3). Cu el: în log, liniile «The Odds API» spun dacă cheia a fost respinsă (401: cheie greșită sau credite epuizate) sau dacă nu e niciun meci în următoarele 3 zile.\n"
+   "* **E-mailul nu pleacă** — rulează Pasul 4b cu `EMAIL_TEST = True`. «SMTPAuthenticationError» = parola nu e acceptată: la Gmail trebuie o «parolă pentru aplicații» (cu verificarea în doi pași pornită), nu parola contului. "
+   "«fără EMAIL_TO / EMAIL_USER / EMAIL_PASSWORD» = secretele lipsesc sau «Notebook access» nu e pornit (apoi rulează din nou Pasul 3). «non-ASCII» = parola are un caracter special copiat: copiaz-o din nou. "
+   "A plecat, dar nu-l vezi: caută în Spam și marchează-l «Nu e spam». «deja trimis azi» = e normal, un fel de mesaj pleacă o dată pe zi.\n"
    "* **Nu apar loturile de start** — normal dimineața (lotul se anunță cu 20–40 de minute înainte de meci) și pentru competiții mici; fără secretul `API_FOOTBALL_KEY` nu apar deloc. În log, liniile «Loturi / accidentări (API-Football)» spun câte meciuri s-au legat, câte cereri s-au folosit și ce eroare a dat API-ul (de ex. dacă planul gratuit n-are acces la sezonul curent).\n"
    "* **Tabul «Simulări» arată «sărită» la o competiție** — simularea se face doar când calendarul sezonului e complet în date (toate meciurile fazei de ligă, sau tur-retur complet la campionate); motivul e scris în pagină și în log. "
    "De pildă, Champions League fără cheia football-data.org n-are program în date, deci nu se simulează.\n"

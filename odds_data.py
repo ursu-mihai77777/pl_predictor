@@ -23,7 +23,11 @@ MATCHES_URL = "https://raw.githubusercontent.com/xgabora/Club-Football-Match-Dat
 DIV_TO_COUNTRY = {"E0": "ENG", "SP1": "ESP", "I1": "ITA", "D1": "GER", "F1": "FRA"}
 COUNTRY_TO_COMP = {"ENG": "LEAGUE_ENG", "ESP": "LEAGUE_ESP", "ITA": "LEAGUE_ITA", "GER": "LEAGUE_GER", "FRA": "LEAGUE_FRA"}
 NEED_COLS = ["Division", "MatchDate", "HomeTeam", "AwayTeam", "OddHome", "OddDraw", "OddAway"]
-OPT_COLS = ["Over25", "Under25", "FTHome", "FTAway"]
+STAT_COLS = ["HomeShots", "AwayShots", "HomeTarget", "AwayTarget", "HomeFouls", "AwayFouls", "HomeCorners", "AwayCorners", "HomeYellow", "AwayYellow", "HomeRed", "AwayRed"]
+# numele coloanelor de statistici din fișierele football-data.co.uk -> numele din Matches.csv (cele de mai sus)
+FD_STAT_RENAME = {"HS": "HomeShots", "AS": "AwayShots", "HST": "HomeTarget", "AST": "AwayTarget", "HF": "HomeFouls", "AF": "AwayFouls",
+                  "HC": "HomeCorners", "AC": "AwayCorners", "HY": "HomeYellow", "AY": "AwayYellow", "HR": "HomeRed", "AR": "AwayRed"}
+OPT_COLS = ["Over25", "Under25", "FTHome", "FTAway"] + STAT_COLS
 
 # Prescurtări din fișierele football-data care nu seamănă cu numele din registru. Se leagă doar clubul care EXISTĂ în registru;
 # restul (cluburi care n-au jucat în campionate după 2011) rămân nelegate și sunt raportate, nu ghicite.
@@ -182,6 +186,8 @@ def load_matches_odds(source, registry) -> tuple[pd.DataFrame, dict]:
                             oh=raw["OddHome"].to_numpy(float), od=raw["OddDraw"].to_numpy(float), oa=raw["OddAway"].to_numpy(float)))
     out["o_over"] = raw["Over25"].to_numpy(float) if "Over25" in raw else np.nan
     out["o_under"] = raw["Under25"].to_numpy(float) if "Under25" in raw else np.nan
+    for c in ("FTHome", "FTAway") + tuple(STAT_COLS):                    # rezultat și statistici de meci (pentru `stats_markets`); lipsă = NaN
+        out[c] = pd.to_numeric(raw[c], errors="coerce").to_numpy(float) if c in raw else np.nan
     keep = out["HomeId"].notna() & out["AwayId"].notna()
     out = out[keep].reset_index(drop=True)
     P = devig(out[["oh", "od", "oa"]].to_numpy(), "proportional")
@@ -240,7 +246,9 @@ def parse_fd_csv(text: str, registry) -> tuple[pd.DataFrame, dict]:
     if miss:
         raise ValueError(f"fișier football-data fără coloanele {miss}; are: {list(df.columns)[:14]}")
     ren = {"Div": "Division", "Date": "MatchDate", "B365H": "OddHome", "B365D": "OddDraw", "B365A": "OddAway", "B365>2.5": "Over25", "B365<2.5": "Under25"}
-    df = df.rename(columns=ren)
+    ren.update({k: v for k, v in FD_STAT_RENAME.items() if k in df.columns})
+    ren.update({"FTHG": "FTHome", "FTAG": "FTAway"})
+    df = df.rename(columns={k: v for k, v in ren.items() if k in df.columns})
     df["MatchDate"] = _parse_dates(df["MatchDate"]).dt.strftime("%Y-%m-%d")
     return load_matches_odds(df, registry)
 

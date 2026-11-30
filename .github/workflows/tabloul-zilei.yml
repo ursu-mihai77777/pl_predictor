@@ -1,7 +1,8 @@
 # Tabloul zilei: se generează singur pe GitHub și se publică pe GitHub Pages (README, secțiunea 8.19).
 # Rulează de 6 ori pe zi (UTC): dimineața, la prânz, la 14:30 și 19:30 (cu ~30 de minute înainte de meciurile de la 15:00 / 20:00, când apar loturile de start), înainte de meciurile de seară și după ele (rezultate).
-# Istoricul predicțiilor (state/history), europa.csv și starea alertelor Telegram se salvează înapoi în depozit, ca să crească de la o rulare la alta.
-# Secrete (toate opționale): FOOTBALL_DATA_ORG_KEY, ODDS_API_KEY (cotele Europa / Conference / Champions League), API_FOOTBALL_KEY (loturi de start + absenți), TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (alerte).
+# Istoricul predicțiilor (state/history), europa.csv și starea alertelor (Telegram, e-mail) se salvează înapoi în depozit, ca să crească de la o rulare la alta.
+# Secrete (toate opționale): FOOTBALL_DATA_ORG_KEY, ODDS_API_KEY (cotele Europa / Conference / Champions League), API_FOOTBALL_KEY (loturi de start + absenți), TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (alerte),
+# EMAIL_TO + EMAIL_USER + EMAIL_PASSWORD (ponturile pe e-mail dimineața, înainte de meci și seara; opționale: EMAIL_HOST, EMAIL_PORT, EMAIL_FROM).
 name: Tabloul zilei
 
 on:
@@ -19,6 +20,11 @@ on:
         type: choice
         default: "auto"
         options: ["auto", "morning", "evening", "stale", "all", "off"]
+      email:
+        description: "Ce e-mailuri să trimit la rularea manuală (prematch = înainte de meci)"
+        type: choice
+        default: "auto"
+        options: ["auto", "morning", "prematch", "evening", "all", "off"]
 
 permissions:
   contents: write      # salvează istoricul și europa.csv
@@ -74,12 +80,26 @@ jobs:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: python telegram_alerts.py --payload state/payload.json --state state/telegram_state.json
 
+      - name: E-mail cu ponturile (opțional)
+        continue-on-error: true         # un e-mail ratat nu oprește publicarea paginii
+        env:
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_HOST: ${{ secrets.EMAIL_HOST }}                         # opțional: implicit smtp.gmail.com
+          EMAIL_PORT: ${{ secrets.EMAIL_PORT }}                         # opțional: implicit 465 (SSL); orice alt port folosește STARTTLS
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}                         # opțional: implicit EMAIL_USER
+          EMAIL_ONLY: ${{ github.event.inputs.email }}                  # gol la rularea programată: se alege după ora rulării
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: python email_alerts.py --payload state/payload.json --state state/email_state.json
+
       - name: Salvează istoricul și europa.csv în depozit
         run: |
           git config user.name "tabloul-bot"
           git config user.email "tabloul-bot@users.noreply.github.com"
           git add state/history state/europa.csv
           if [ -f state/telegram_state.json ]; then git add state/telegram_state.json; fi
+          if [ -f state/email_state.json ]; then git add state/email_state.json; fi
           if git diff --cached --quiet; then
             echo "nimic nou de salvat"
           else
@@ -100,6 +120,19 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python telegram_alerts.py --notify-failure "Tabloul zilei: rularea a eșuat, pagina NU s-a actualizat. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+      - name: Anunță pe e-mail dacă rularea a eșuat
+        if: failure()
+        continue-on-error: true
+        env:
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_HOST: ${{ secrets.EMAIL_HOST }}
+          EMAIL_PORT: ${{ secrets.EMAIL_PORT }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+        run: |
+          python email_alerts.py --notify-failure "Tabloul zilei: rularea a eșuat, pagina NU s-a actualizat. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
   deploy:
     needs: build

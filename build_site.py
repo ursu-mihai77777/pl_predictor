@@ -48,7 +48,7 @@ def build(out: str = "site/index.html", days_back: int = 30, days_ahead: int = 1
           fd_couk: bool = True, offline: bool = False, results_csv=None, refresh: bool = False, log=print,
           history_dir="default", now=None, with_odds: bool = True, odds=None, euro_csv="auto", euro_fetch: bool = False,
           odds_api_key: str | None = None, market_base: bool = True, simulate: bool = True, sim_n: int = 20000, payload_json=None,
-          availability_key: str | None = None) -> dict:
+          availability_key: str | None = None, with_stats: bool = True) -> dict:
     """Construiește motorul, datele site-ului și scrie fișierul. Întoarce payload-ul (pentru verificări).
     `history_dir`: folderul registrului de predicții (implicit `<PL_PREDICTOR_DIR>/history`; `None` = fără istoric). La fiecare rulare se adaugă
     predicțiile pentru meciurile de jucat și se leagă cele vechi de rezultate: ca istoricul să crească, folderul trebuie să rămână între rulări
@@ -61,7 +61,8 @@ def build(out: str = "site/index.html", days_back: int = 30, days_ahead: int = 1
     `market_base`: meciurile cu cote primesc ca probabilități pe cele ale pieței (fără marjă), cu ponderea modelului din etalon (vezi `market_base.py`); `False` = doar modelul.
     `payload_json`: dacă e dat, scrie și datele paginii ca JSON (pentru `telegram_alerts.py`; același conținut ca cel din pagină).
     `simulate`: simulări Monte Carlo ale clasamentelor (faza de ligă CL/EL/ECL + cele 5 campionate, doar cu calendar complet în date), `sim_n` repetări; vezi `simulate.py`.
-    `availability_key`: cheia API-Football (plan gratuit) pentru loturile de start și absenți ai meciurilor de azi / mâine (vezi `availability.py`; nu schimbă probabilitățile 1X2)."""
+    `availability_key`: cheia API-Football (plan gratuit) pentru loturile de start și absenți ai meciurilor de azi / mâine (vezi `availability.py`; nu schimbă probabilitățile 1X2).
+    `with_stats`: statisticile de meci (cornere, cartonașe, suturi, faulturi) pentru meciurile de campionat: descarcă o dată Matches.csv (istoric) în folderul de date (vezi `stats_site.py`)."""
     now = pd.Timestamp(now) if now is not None else pd.Timestamp.now(tz="UTC").tz_localize(None)
     today = pd.Timestamp(today or now).normalize()
     if history_dir == "default":
@@ -107,7 +108,8 @@ def build(out: str = "site/index.html", days_back: int = 30, days_ahead: int = 1
     payload = cs.build_payload(engine, today=today, days_back=days_back, days_ahead=days_ahead, history_dir=history_dir, now=now, odds=odds, odds_report=odds_rep, euro_fetch=euro_rep_fetch,
                             odds_api_key=odds_api_key if (with_odds and not offline) else None, market_base=market_base,
                             simulate=simulate, sim_n=sim_n, log=log,
-                            availability_key=availability_key if (with_odds and not offline) else None)
+                            availability_key=availability_key if (with_odds and not offline) else None,
+                            stats_cache_dir=Path(config.BASE_DIR) if (with_stats and with_odds and not offline) else None)
     path = Path(out)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(cs.render_html(payload, standalone=True), encoding="utf-8")
@@ -165,6 +167,7 @@ def main() -> None:
     ap.add_argument("--api-football-key", default=os.environ.get("API_FOOTBALL_KEY"), help="cheia API-Football (implicit: variabila API_FOOTBALL_KEY) pentru loturile de start și absenți")
     ap.add_argument("--no-market-base", action="store_true", help="nu pune cotele casei ca bază: probabilitățile rămân cele ale modelului")
     ap.add_argument("--payload-json", default=None, help="scrie datele paginii și ca JSON în acest fișier (pentru telegram_alerts.py)")
+    ap.add_argument("--no-stats", action="store_true", help="nu calcula statisticile de meci (cornere, cartonașe, suturi, faulturi)")
     ap.add_argument("--no-sim", action="store_true", help="nu calcula simulările de clasament (Monte Carlo)")
     ap.add_argument("--sim-n", type=int, default=20000, help="numărul de repetări ale simulărilor (implicit 20000)")
     ap.add_argument("--no-euro-fetch", action="store_true", help="nu actualiza europa.csv (nici din fișierul livrat, nici de la ESPN)")
@@ -172,7 +175,7 @@ def main() -> None:
     build(a.out, a.days_back, a.days_ahead, a.today, a.fdorg_key, not a.no_couk, a.offline, a.results_csv, a.refresh,
           history_dir=None if a.no_history else a.history_dir, with_odds=not a.no_odds, euro_csv=None if a.no_euro_csv else a.euro_csv,
           euro_fetch=not a.no_euro_fetch, odds_api_key=a.odds_api_key, market_base=not a.no_market_base, simulate=not a.no_sim, sim_n=a.sim_n, payload_json=a.payload_json,
-          availability_key=a.api_football_key)
+          availability_key=a.api_football_key, with_stats=not a.no_stats)
 
 
 if __name__ == "__main__":

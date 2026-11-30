@@ -35,6 +35,7 @@ import odds_api as oa
 import availability as avm
 import odds_benchmark as ob
 import odds_data as od
+import stats_site as ss
 import simulate as sm
 
 _HERE = Path(__file__).resolve().parent
@@ -306,8 +307,9 @@ class SiteBuilder:
                  history_dir=None, now=None, odds: pd.DataFrame | None = None, odds_report: dict | None = None, benchmark: dict | None = None,
                  euro_fetch: dict | None = None, odds_api_key: str | None = None, odds_api_get=None, market_base: bool = True,
                  model_w: float | None = None, odds_log: bool = True, simulate: bool = True, sim_n: int = sm.DEFAULT_N, log=None,
-                 availability_key: str | None = None, availability_get=None) -> None:
-        """`availability_key`: cheia API-Football (plan gratuit) pentru loturile de start și absenți (vezi `availability.py`; NU schimbă probabilitățile 1X2, doar tabelul «cine ar putea marca» și afișarea); `availability_get` = funcția de descărcare, pentru teste.
+                 availability_key: str | None = None, availability_get=None, stats_cache_dir=None, stats_ref=None, stats_history=None) -> None:
+        """`stats_cache_dir`: folderul unde se ține Matches.csv (istoricul de statistici); dacă e dat, se calculează statisticile de meci (cornere, cartonașe, suturi, faulturi) pentru meciurile de campionat (vezi `stats_site.py`); `stats_ref` / `stats_history`: referința backtestului și istoricul deja citit, pentru teste.
+        `availability_key`: cheia API-Football (plan gratuit) pentru loturile de start și absenți (vezi `availability.py`; NU schimbă probabilitățile 1X2, doar tabelul «cine ar putea marca» și afișarea); `availability_get` = funcția de descărcare, pentru teste.
         `simulate`: simulări Monte Carlo ale clasamentelor (faza de ligă CL/EL/ECL + cele 5 campionate), `sim_n` repetări; vezi `simulate.py`. `odds_api_key`: cheia The Odds API (cotele Europa / Conference / Champions League pentru meciurile de jucat; `odds_api_get` = funcția de descărcare, pentru teste).
         `market_base`: când un meci are cote, probabilitățile lui sunt cele ale pieței (`market_base.py`), cu ponderea modelului din etalon (`model_w` o înlocuiește); `False` = doar modelul.
         `odds_log`: meciurile fără cote din surse proaspete le primesc din jurnalul de cote (înregistrate înainte de meci), dacă există în `history_dir`.
@@ -321,6 +323,8 @@ class SiteBuilder:
         self.odds_api_key, self.odds_api_get, self.use_market, self.model_w, self.use_odds_log = odds_api_key, odds_api_get, market_base, model_w, odds_log
         self.odds_api_report: dict | None = None
         self.avail_key, self.avail_get = availability_key, availability_get
+        self.stats_dir, self.stats_ref, self.stats_hist = (Path(stats_cache_dir) if stats_cache_dir else None), stats_ref, stats_history
+        self.stats: dict | None = None
         self.avail: dict[str, dict] = {}
         self.avail_report: dict | None = None
         self.simulate, self.sim_n = simulate, int(sim_n)
@@ -487,6 +491,11 @@ class SiteBuilder:
         for m in matches:
             if m["id"] in mk:
                 m["mkt"] = mk[m["id"]]
+        self.stats = None
+        if self.stats_dir is not None:
+            self.stats = ss.build(matches, e.registry, self.odds, self.stats_dir, self.history_dir, self.now, self.today, ref=self.stats_ref, history_df=self.stats_hist, log=self.log)
+            for line in ss.summary_lines(self.stats):
+                self.log(line)
         bets = cb.bets_by_day(matches, ref, self.now)
         history, bets = self._history(matches, bets, results, cals)
         sims = self._simulations(mk_all, w_model, cals)
@@ -514,7 +523,7 @@ class SiteBuilder:
                                tier_risky_min_p=cb.TIER_RISKY_MIN_P, bias_min_n=ch.BIAS_MIN_N,
                                dc_min_p=cb.DC_MIN_P, goals_min_p=cb.GOALS_MIN_P, long_min_p=cb.LONG_MIN_P, long_legs=cb.LONG_LEGS, sgp_min_p=cb.SGP_MIN_P, sgp_n=cb.SGP_N),
             ),
-            matches=matches, bets=bets, history=history, sims=sims)
+            matches=matches, bets=bets, history=history, sims=sims, stats=self.stats)
 
     # -- simulări Monte Carlo ----------------------------------------------------
     def _simulations(self, mk_all: dict, w_model: float, cals) -> dict | None:
@@ -681,11 +690,12 @@ def build_payload(engine: ci.CupEngine, today=None, days_back: int = 30, days_ah
                   history_dir=None, now=None, odds: pd.DataFrame | None = None, odds_report: dict | None = None, benchmark: dict | None = None,
                   euro_fetch: dict | None = None, odds_api_key: str | None = None, odds_api_get=None, market_base: bool = True,
                   model_w: float | None = None, odds_log: bool = True, simulate: bool = True, sim_n: int = sm.DEFAULT_N, log=None,
-                  availability_key: str | None = None, availability_get=None) -> dict:
+                  availability_key: str | None = None, availability_get=None, stats_cache_dir=None, stats_ref=None, stats_history=None) -> dict:
     return SiteBuilder(engine, today=today, days_back=days_back, days_ahead=days_ahead, summary=summary, history_dir=history_dir, now=now,
                        odds=odds, odds_report=odds_report, benchmark=benchmark, euro_fetch=euro_fetch, odds_api_key=odds_api_key,
                        odds_api_get=odds_api_get, market_base=market_base, model_w=model_w, odds_log=odds_log, simulate=simulate, sim_n=sim_n, log=log,
-                       availability_key=availability_key, availability_get=availability_get).build()
+                       availability_key=availability_key, availability_get=availability_get,
+                       stats_cache_dir=stats_cache_dir, stats_ref=stats_ref, stats_history=stats_history).build()
 
 
 # ---------------------------------------------------------------------------

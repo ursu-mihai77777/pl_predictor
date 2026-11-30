@@ -227,6 +227,14 @@ main { padding-block: 16px 40px; display: grid; gap: 14px; }
 .warnbox { grid-column: 1 / -1; background: var(--warn-soft); border-radius: 6px; padding: 6px 10px; font-size: 12.5px; }
 .warnbox div + div { margin-top: 3px; }
 .avxi { font-size: 12.5px; margin: 2px 0 4px; }
+/* statistici de meci */
+.stt2 { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.stt2 th, .stt2 td { text-align: left; padding: 3px 8px 3px 0; vertical-align: top; }
+.stt2 th { color: var(--muted); font-weight: 500; font-size: 11px; }
+.stt2 td.r, .stt2 th.r { text-align: right; padding-right: 8px; }
+.stp { display: inline-block; white-space: nowrap; margin: 0 8px 2px 0; }
+.stp.g-slab { color: var(--muted); }
+.stp.g-bun b { color: var(--accent); }
 .avout { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
 .last { display: grid; gap: 1px; font-size: 12.5px; }
 .last div { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: center; }
@@ -742,6 +750,7 @@ details.fold > summary { cursor: pointer; font-size: 13px; color: var(--accent);
       '<div class="note" style="margin-top:4px">Dublă șansă: 1X ' + P(m.dc[0]) + " · X2 " + P(m.dc[1]) + " · 12 " + P(m.dc[2]) + "</div>" +
       '<div class="note">Cote corecte (fără marjă): 1 ' + odds(m.p[0]) + " · X " + odds(m.p[1]) + " · 2 " + odds(m.p[2]) + "</div></section>";
     h += availSection(m);
+    h += statPanel(m);
     h += "<section><h4>Cine ar putea marca</h4><div class=\"note\">" + esc(m.h.name) + "</div>" + scorers(m.scorers.h) + '<div class="note" style="margin-top:6px">' + esc(m.a.name) + "</div>" + scorers(m.scorers.a) +
       '<div class="note" style="margin-top:4px">Cel mai probabil marcator din fiecare echipă; ' + (m.av ? "absenții confirmați de API-Football sunt scoși, titularii anunțați au bifa «titular»: un marcator fără bifă când lotul e anunțat poate fi pe bancă, în afara lotului sau scris altfel în API." : "nu știu titularii și accidentările (dacă nu ai cheia API-Football).") + "</div></section>";
     h += "<section><h4>Ultimele 5</h4><div class=\"note\">" + esc(m.h.name) + " · " + m.h.pts + " pct</div>" + lastList(m.h) + '<div class="note" style="margin-top:6px">' + esc(m.a.name) + " · " + m.a.pts + " pct</div>" + lastList(m.a) + "</section>";
@@ -972,6 +981,72 @@ details.fold > summary { cursor: pointer; font-size: 13px; color: var(--accent);
     return h + '<div class="bnote">Reguli fixe, scrise înainte să le măsor: duble șanse ≥ ' + P(rules.dc_min_p) + ", goluri ≥ " + P(rules.goals_min_p) + ", biletul lung " + rules.long_legs + " selecții ≥ " + P(rules.long_min_p) + ", «în același meci» cu probabilitate comună ≥ " + P(rules.sgp_min_p) + " (cel mult " + rules.sgp_n + " pe zi). " +
       "<b>Nu sunt mai bune decât pariurile simple</b>: înmulțirea scade șansa (3 selecții a câte 80% ies tot doar ~51% din ori), iar marja casei se adună la fiecare selecție. Le măsor separat, pe fel de combinație, în tabul Istoric. Nu țin cont de cotele casei: «cota minimă» e doar un prag de comparat cu cota ta.</div></section>";
   }
+  /* ---------- statistici de meci (cornere, cartonașe, suturi, faulturi) ---------- */
+  var STAT_ORDER = ["fouls", "shots", "sot", "cards", "corners"];
+  var GRADE_TXT = { bun: "bun", moderat: "moderat", slab: "slab" };
+  function gradeBadge(g) { return '<span class="badge ' + (g === "bun" ? "good" : (g === "moderat" ? "warn" : "")) + '">' + esc(GRADE_TXT[g] || g) + "</span>"; }
+  function statsNotes() {            /* avertismente ale modelului de statistici (ex.: datele sezonului curent lipsesc) */
+    var ST = DATA.stats, n = (ST && ST.report && ST.report.notes) || [];
+    return n.map(function (t) { return '<div class="warnbox stnote" style="margin:6px 0">' + esc(t) + "</div>"; }).join("");
+  }
+  function statPanel(m) {
+    var ST = DATA.stats, s = m.st;
+    if (!s || !ST || !ST.ref) return "";
+    var rows = "";
+    STAT_ORDER.forEach(function (k) {
+      var it = s[k], ev = ST.ref.stats[k];
+      if (!it || !ev) return;
+      var cells = Object.keys(it.L).sort(function (a, b) { return parseFloat(a) - parseFloat(b); }).map(function (L) {
+        var g = ev.lines[L].grade;
+        return '<span class="stp g-' + g + '" title="nota pieței: ' + esc(g) + '">' + L + ": <b>" + P(it.L[L]) + "</b></span>";
+      }).join("");
+      rows += "<tr><td>" + esc(ev.label) + '</td><td class="r num">' + it.lam[0].toFixed(1) + " – " + it.lam[1].toFixed(1) + " <small>(" + (it.lam[0] + it.lam[1]).toFixed(1) + ")</small></td><td>" + cells + "</td></tr>";
+      if (it.more != null && ev.more) rows += "<tr><td></td><td></td><td>" + gradeBadge(ev.more.grade) + " mai multe la gazde decât la oaspeți: <b>" + P(it.more) + "</b> <small>(oaspeți: " + P(1 - it.more) + ", fără egalități)</small></td></tr>";
+    });
+    if (!rows) return "";
+    return "<section><h4>Statistici de meci (model)</h4>" + statsNotes() +
+      '<table class="stt2"><tr><th>Statistică</th><th class="r">Așteptat gazdă – oaspete</th><th>Șansa de «Peste»</th></tr>' + rows + "</table>" +
+      '<div class="note" style="margin-top:4px">Fiecare cifră e șansa de «Peste» linia respectivă; «Sub» = 100% minus ea. Cu gri: piețe slabe în testul pe istoric. Pe meciuri de după ' + esc(ST.ref.test_from) + ', modelul a prezis aceste totaluri mai bine decât media ligii, dar <b>n-am cote pentru ele</b>: nu știu dacă bat casa (în testul cu 1X2 și Peste/Sub 2.5, statisticile n-au adăugat nimic peste cotele Bet365). Fără arbitru, miză, lot.</div></section>';
+  }
+  function statsPicksHtml(day) {
+    var ST = DATA.stats;
+    if (!ST) return "";
+    if (ST.error) return '<section class="bsec"><h3>Statistici propuse</h3><div class="empty">Statisticile nu s-au calculat la această rulare: ' + esc(ST.error) + "</div></section>";
+    var L = (ST.picks || {})[day] || [], rules = ST.rules, lg = ST.ledger;
+    var done = L.filter(function (x) { return x.hit != null; }), won = done.filter(function (x) { return x.hit; }).length;
+    var h = '<section class="bsec"><h3>Statistici propuse <span>cornere · cartonașe · suturi · faulturi' + (done.length ? " · " + won + " din " + done.length + " au ieșit" : "") + "</span></h3>" + statsNotes();
+    h += L.length ? L.map(function (x) {
+      var c = COMP[x.comp], cls = "bet" + (x.hit === true ? " ok" : (x.hit === false ? " ko" : ""));
+      var rf = x.ref ? "În test, alegerile de acest fel cu încredere ≥ 70% au ieșit " + P(x.ref.hit) + " din " + x.ref.n + "." : "";
+      return '<article class="' + cls + '"><div class="bm"><span class="lg">' + (c ? '<span class="tag">' + esc(c.short) + "</span>" : "") + esc(x.t || "ora necunoscută") + " · " + esc(sdate(day)) + "</span><b>" + esc(x.home) + " – " + esc(x.away) + '</b><span class="bx">' + esc(x.text) +
+        (x.hit == null ? (x.void ? ' <small>egalitate: nu se numără</small>' : "") : hitMark(x.hit)) + '</span></div><div class="bp"><strong class="num">' + P(x.p) + "</strong><small>în general: " + P(x.freq) + "</small><small>nota: " + esc(x.grade) + "</small></div>" +
+        '<div class="bn">' + rf + " Modelul adaugă " + Math.round((x.p - x.freq) * 100) + " puncte peste cât iese de obicei acest tip de pariu; nu știu ce cotă oferă casa.</div></article>";
+    }).join("") : '<div class="empty">Nicio statistică nu îndeplinește regulile în această zi (probabilitate ≥ ' + P(rules.min_p) + ", cu cel puțin " + Math.round(rules.min_lift * 100) + " puncte peste frecvența obișnuită; doar campionate).</div>";
+    h += '<div class="bnote">Reguli fixe: o singură alegere pe meci, cel mult ' + rules.per_day + " pe zi, doar piețe cu notă «bun» sau «moderat» din backtest.";
+    if (lg && lg.n_done) h += " Bilanț de la începutul urmăririi: <b>" + P(lg.hit) + "</b> din " + lg.n_done + " au ieșit (modelul spunea în medie " + P(lg.avg_p) + ")" + (lg.n_done < 30 ? ": încă prea puține ca să conteze" : "") + ".";
+    h += " Statisticile meciurilor apar în date cu o zi-două întârziere, deci rezultatul poate lipsi un timp. Nu sunt comparate cu cote: nu le trata ca pe «valoare».</div></section>";
+    return h;
+  }
+  function statsHistHtml() {
+    var ST = DATA.stats;
+    if (!ST || !ST.ref) return "";
+    var R = ST.ref, rows = "";
+    STAT_ORDER.forEach(function (k) {
+      var ev = R.stats[k]; if (!ev) return;
+      Object.keys(ev.lines).sort(function (a, b) { return parseFloat(a) - parseFloat(b); }).forEach(function (L) {
+        var it = ev.lines[L];
+        rows += "<tr><td>" + esc(ev.label) + " &gt; " + L + '</td><td class="n">' + P(it.freq) + '</td><td class="n">' + (it.d_ll * 1000).toFixed(0) + "</td><td>" + gradeBadge(it.grade) + '</td><td class="n">' + (it.hit70 ? "<b>" + P(it.hit70.hit) + "</b> <small>din " + it.hit70.n + "</small>" : "—") + "</td></tr>";
+      });
+      if (ev.more) rows += "<tr><td>" + esc(ev.label) + ": gazde &gt; oaspeți</td><td class=\"n\">" + P(ev.more.freq) + '</td><td class="n">' + (ev.more.d_ll * 1000).toFixed(0) + "</td><td>" + gradeBadge(ev.more.grade) + '</td><td class="n">' + (ev.more.hit70 ? "<b>" + P(ev.more.hit70.hit) + "</b> <small>din " + ev.more.hit70.n + "</small>" : "—") + "</td></tr>";
+    });
+    var M = R.market || {}, m1 = M["1x2:toate trei"], m2 = M["ou25:toate"];
+    var h = '<div class="panel"><h2>Statistici de meci: ce s-a dovedit în test</h2><div class="note">Backtest pe campionate (Premier League, La Liga, Serie A, Bundesliga, Ligue 1), meciuri de după ' + esc(R.test_from) + ", cu parametrii aleși pe meciuri dinainte de 2019 și recalibrare pe 2017–2021. «Câștig» = cât mai bun decât media ligii (miimi de nat pe meci; peste 40 = bun, peste 15 = moderat). «Când era sigur» = cât a ieșit partea aleasă când modelul spunea ≥ 70%.</div>" +
+      '<details class="fold"><summary>Tabelul pe piețe</summary><div class="scroll"><table class="cmp"><tr><th>Piață</th><th class="n">Frecvență</th><th class="n">Câștig</th><th>Nota</th><th class="n">Când era sigur</th></tr>' + rows + "</table></div></details>";
+    if (m1 && m2) h += '<div class="note" style="margin-top:6px"><b>Nu bat casa:</b> adăugate la cotele Bet365, statisticile nu îmbunătățesc 1X2 (Δ log-loss ' + (m1.d_ll_vs_market_recal.mean >= 0 ? "+" : "") + m1.d_ll_vs_market_recal.mean.toFixed(5) + ", p = " + m1.p.toFixed(2) + ") nici Peste/Sub 2.5 (Δ " + (m2.d_ll_vs_market_recal.mean >= 0 ? "+" : "") + m2.d_ll_vs_market_recal.mean.toFixed(5) + "). Pentru cornere, cartonașe și faulturi n-am cote, deci nu pot măsura nici asta.</div>";
+    var lg = ST.ledger;
+    if (lg && lg.n) h += '<div class="note" style="margin-top:6px"><b>Propunerile mele de la începutul urmăririi:</b> ' + lg.n + " în registru, " + lg.n_done + " cu rezultat" + (lg.hit != null ? ", ieșit " + P(lg.hit) + " față de " + P(lg.avg_p) + " spus" : "") + ".</div>";
+    return h + "</div>";
+  }
   function verdict(t, odds) {
     if (!(odds > 1)) return "";
     var ev = t.p * odds - 1;
@@ -1035,6 +1110,7 @@ details.fold > summary { cursor: pointer; font-size: 13px; color: var(--accent);
       "O selecție cu 75% iese, în medie, 3 din 4 ori; pe termen lung nu câștigi cu ea dacă cota casei e sub cea corectă, iar casele pun și o marjă peste ea.</div></details>";
     h += tiersHtml(b);
     h += combosHtml(b);
+    h += statsPicksHtml(S.day);
     h += stakeHtml();
     if (b.skipped_started) h += '<div class="bnote">' + nm(b.skipped_started, "meci omis", "meciuri omise") + ": a început deja, n-are oră cunoscută în ziua de azi sau e din trecut fără rezultat în date (nu propun pariuri după începutul meciului).</div>";
     var done = b.singles.filter(function (t) { return t.hit != null; }), won = done.filter(function (t) { return t.hit; }).length;
@@ -1383,6 +1459,7 @@ details.fold > summary { cursor: pointer; font-size: 13px; color: var(--accent);
     var mk = H.markets_forward.length ? H.markets_forward : H.markets_retro;
     if (mk.length) h += '<div class="panel"><h2>Pe tipuri de pronostic</h2><table class="cmp"><tr><th>Pronostic</th><th class="n">Meciuri</th><th class="n">Spus</th><th class="n">Ieșit</th></tr>' + mk.map(function (m) { return "<tr><td>" + esc(m.code) + '</td><td class="n num">' + m.n + '</td><td class="n num">' + P(m.p) + '</td><td class="n num"><b>' + P(m.hit) + "</b></td></tr>"; }).join("") + '</table><div class="note">' + (H.markets_forward.length ? "Doar predicții reale (ante-meci)." : "Încă n-am predicții reale evaluate: sunt cifrele reconstituite.") + "</div></div>";
     h += renderMarket(H);
+    h += statsHistHtml();
     h += renderJournal() + exportHtml(H);
     var KN = { cup: "Champions League", league: "Campionate", euro2: "Europa + Conference League" }, MN = { x12: "1X2", o25: "Peste 2.5", btts: "Ambele marchează" };
     h += '<div class="panel learn"><h2>Învăț din istoric?</h2><div class="note">Două lucruri se întâmplă la fiecare rulare. (1) Modelul se reantrenează cu rezultatele noi (ratinguri Elo, formă, goluri): asta e «învățarea» principală și e automată. (2) Din registru încerc să învăț o mică corecție de calibrare (dacă modelul ar fi sistematic prea încrezător sau prea prudent). O aplic <b>numai</b> dacă, testată cronologic (antrenată pe trecut, verificată pe viitor), îmbunătățește clar log-loss-ul, cu interval de încredere 95% peste zero și cel puțin ' + H.learning.min_n + " meciuri cu rezultat. Altfel rămâne oprită. Pe date istorice mari, modelul era deja bine calibrat, deci e firesc să vezi mai jos «inactivă».</div>" +

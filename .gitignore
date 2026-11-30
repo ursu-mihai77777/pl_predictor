@@ -1,11 +1,12 @@
 __pycache__/
 *.pyc
 *.bak
-# starea rulărilor din GitHub Actions: se salvează doar istoricul predicțiilor, CSV-ul european și starea alertelor Telegram, restul (cache, modele) se reface la fiecare rulare
+# starea rulărilor din GitHub Actions: se salvează doar istoricul predicțiilor, CSV-ul european și starea alertelor (Telegram, e-mail), restul (cache, modele) se reface la fiecare rulare
 state/*
 !state/history/
 !state/europa.csv
 !state/telegram_state.json
+!state/email_state.json
 site/
 state/history/availability_cache.json
 # cotele The Odds API nu se pun în depozitul public (termenii lor interzic redistribuirea ca fișiere descărcabile): cache-ul stă în cache-ul GitHub Actions
