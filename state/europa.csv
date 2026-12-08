@@ -251,15 +251,15 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2026-11-26,21:00,EL,Matchday 5,Sunderland,ENG,Jagiellonia Białystok,POL,1,1
 2026-11-26,21:00,EL,Matchday 5,TSG 1899 Hoffenheim,GER,Sturm Graz,AUT,3,1
 2026-11-26,21:00,EL,Matchday 5,Torreense,POR,Celtic,SCO,1,2
-2026-12-08,18:45,CL,Matchday 6,Viking,NOR,Feyenoord,NED,,
-2026-12-08,18:45,CL,Matchday 6,Villarreal,ESP,Sabah,AZE,,
-2026-12-08,21:00,CL,Matchday 6,AEK Athens,GRE,Galatasaray,TUR,,
-2026-12-08,21:00,CL,Matchday 6,Aston Villa,ENG,Paris Saint-Germain,FRA,,
-2026-12-08,21:00,CL,Matchday 6,Barcelona,ESP,Manchester City,ENG,,
-2026-12-08,21:00,CL,Matchday 6,Bayern München,GER,Slavia Praha,CZE,,
-2026-12-08,21:00,CL,Matchday 6,Manchester United,ENG,RB Leipzig,GER,,
-2026-12-08,21:00,CL,Matchday 6,Napoli,ITA,Club Brugge,BEL,,
-2026-12-08,21:00,CL,Matchday 6,Roma,ITA,Sporting CP,POR,,
+2026-12-08,18:45,CL,Matchday 6,Viking,NOR,Feyenoord,NED,3,2
+2026-12-08,18:45,CL,Matchday 6,Villarreal,ESP,Sabah,AZE,4,2
+2026-12-08,21:00,CL,Matchday 6,AEK Athens,GRE,Galatasaray,TUR,3,3
+2026-12-08,21:00,CL,Matchday 6,Aston Villa,ENG,Paris Saint-Germain,FRA,1,1
+2026-12-08,21:00,CL,Matchday 6,Barcelona,ESP,Manchester City,ENG,2,1
+2026-12-08,21:00,CL,Matchday 6,Bayern München,GER,Slavia Praha,CZE,3,5
+2026-12-08,21:00,CL,Matchday 6,Manchester United,ENG,RB Leipzig,GER,1,1
+2026-12-08,21:00,CL,Matchday 6,Napoli,ITA,Club Brugge,BEL,2,1
+2026-12-08,21:00,CL,Matchday 6,Roma,ITA,Sporting CP,POR,0,0
 2026-12-09,18:45,CL,Matchday 6,Real Betis,ESP,Como,ITA,,
 2026-12-09,18:45,CL,Matchday 6,Slovan Bratislava,SVK,Shakhtar Donetsk,UKR,,
 2026-12-09,21:00,CL,Matchday 6,Arsenal,ENG,Real Madrid,ESP,,
