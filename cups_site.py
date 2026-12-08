@@ -506,7 +506,7 @@ class SiteBuilder:
                 n_played=sum(1 for m in matches if m["res"]), n_upcoming=sum(1 for m in matches if not m["res"] and not m["missing_result"]),
                 n_missing_result=sum(1 for m in matches if m["missing_result"]),
                 trained_until=e.predictor.trained_until.date().isoformat(), honest_trained_until=(honest.trained_until.date().isoformat() if honest else None),
-                freshness=fresh, schedule_report=dict(srep, skipped_no_model=skipped_no_model), euro_fetch=self.euro_fetch,
+                freshness=fresh, schedule_report=dict(srep, skipped_no_model=skipped_no_model), euro_fetch=self.euro_fetch, fdorg=ci.fdorg_status(e.report),
                 competitions=[dict(key=k, label=ci.COMPETITIONS[k]["label"], short=SHORT[k], kind=ci.confidence_kind(k)) for k in SITE_COMPETITIONS],
                 reference=ref, track_record=track_record(matches), blend_w=cm.FINAL_BLEND_W,
                 market=dict(benchmark=self.benchmark, window=self._market_window(matches), n_odds=len(mk), method=self.market_method, report=self.odds_report,

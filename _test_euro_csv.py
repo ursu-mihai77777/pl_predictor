@@ -58,7 +58,7 @@ r0 = played.iloc[0]
 assert (r0.HomeId, r0.AwayId, r0.FTHG, r0.FTAG, r0.Competition, r0.Stage, bool(r0.Played)) == (alfa, beta, 2, 1, "EL", "Matchday 3", True)
 assert upc.iloc[0].Kickoff == pd.Timestamp("2026-11-05 18:45") and upc.iloc[0].Source == "csv"
 assert pd.isna(upc.iloc[1].Kickoff) and pd.isna(upc.iloc[2].Kickoff)                  # fără oră sau oră greșită
-assert rep["by_competition"]["EL"] == dict(played=1, upcoming=2, last_played="2026-10-22", next_date="2026-11-05"), rep["by_competition"]
+assert rep["by_competition"]["EL"] == dict(played=1, upcoming=2, last_played="2026-10-22", next_date="2026-11-05", last_date="2026-11-06"), rep["by_competition"]
 try:
     ci.parse_euro_csv("Date,Home\n2026-10-22,x\n", reg)
     raise AssertionError("trebuia ValueError pentru coloane lipsă")
@@ -97,8 +97,8 @@ print("4. fișierul livrat europa_2026_27.csv: structură + clasament EL == surs
 assert SHIPPED.exists(), "lipsește europa_2026_27.csv"
 sreg = ec.ClubRegistry()
 sp, su, srp = ci.parse_euro_csv(SHIPPED, sreg)
-assert srp["rows"] == 252 and srp["n_errors"] == 0 and not srp["unknown_names"], srp
-assert srp["played"] == 162 and srp["upcoming"] == 90
+assert srp["rows"] == 396 and srp["n_errors"] == 0 and not srp["unknown_names"], srp
+assert srp["played"] == 252 and srp["upcoming"] == 144       # CL (90 + 54) + EL (90 + 54) + ECL (72 + 36); detaliile CL: _test_cl_csv.py
 allr = pd.read_csv(SHIPPED, dtype=str, keep_default_na=False)
 allr["d"] = pd.to_datetime(allr["Date"])
 # faza de ligă completă: EL 8 etape (144 meciuri, 90 jucate: etapele 1-5), ECL 6 etape (108 meciuri, 72 jucate: etapele 1-4)
@@ -208,13 +208,14 @@ except Exception as exc:                                                        
 else:
     rp, ru, rr = ci.parse_euro_csv(SHIPPED, rreg)
     NEW = {"Ararat-Armenia", "Levski Sofia", "Lillestrøm", "Torreense", "Hajduk Split", "AGF Aarhus", "Egnatia", "KuPS Kuopio", "Mjällby AIF",
-           "Inter Escaldes", "Riga FC", "Universitatea Craiova", "Kauno Žalgiris", "FC Thun", "Iberia 1999", "SK Brann"}
+           "Inter Escaldes", "Riga FC", "Universitatea Craiova", "Kauno Žalgiris", "FC Thun", "Iberia 1999", "SK Brann",
+           "Viking", "Sabah"}                       # ultimii doi: Champions League (nu sunt în openfootball)
     got = {c["name"] for c in rr["created"]}
     assert got == NEW, (got - NEW, NEW - got)
     assert not rr["unknown_names"] and rr["n_errors"] == 0
     ids = set(rp["HomeId"]) | set(rp["AwayId"]) | set(ru["HomeId"]) | set(ru["AwayId"])
-    assert len(ids) == 72, len(ids)                                                    # 36 EL + 36 ECL, fără duplicate de club (nicio echipă sub două id-uri)
+    assert len(ids) == 108, len(ids)                                                   # 36 CL + 36 EL + 36 ECL, fără duplicate de club (nicio echipă sub două id-uri)
     assert len({i for i in ids if i.endswith(":zalgiris")}) == 0, "Kauno Žalgiris nu trebuie unit cu FK Žalgiris (Vilnius)"
-    print(f"   ok — {len(NEW)} cluburi noi, 72 de cluburi distincte, 0 nume nerecunoscute\n")
+    print(f"   ok — {len(NEW)} cluburi noi, 108 cluburi distincte, 0 nume nerecunoscute\n")
 
 print("TOATE TESTELE pentru CSV-ul european AU TRECUT")

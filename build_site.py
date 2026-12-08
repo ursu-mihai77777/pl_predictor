@@ -89,6 +89,8 @@ def build(out: str = "site/index.html", days_back: int = 30, days_ahead: int = 1
     else:
         engine = ci.CupEngine.build(fd_couk=fd_couk, fdorg_key=fdorg_key, results_csv=results_csv, refresh=refresh, today=today, log=log,
                                     euro_csv=euro_path)
+    for line in ci.fdorg_lines(engine.report):
+        log(line)
     er = engine.report.get("euro_csv")
     if er:
         log(f"CSV european ({euro_path}): {er['played']} jucate, {er['upcoming']} de jucat" + "".join(

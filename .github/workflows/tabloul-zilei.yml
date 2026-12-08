@@ -56,10 +56,24 @@ jobs:
       - name: Păstrează cache-ul The Odds API (în afara depozitului)
         uses: actions/cache@v4
         with:
-          path: state/history/odds_api_cache.json
+          path: |
+            state/history/odds_api_cache.json
+            state/history/odds_log_api.csv
           key: odds-cache-${{ github.run_id }}
           restore-keys: |
             odds-cache-
+
+      # Champions League 2026-27 nu are altă sursă gratuită decât football-data.org: fără cheie, meciurile CL lipsesc din pagină (și programul se sare fără eroare).
+      # Avertismentul apare în partea de sus a paginii rulării (Actions -> rularea -> «Annotations»), nu doar în jurnal.
+      - name: Verifică cheia football-data.org
+        env:
+          FDORG: ${{ secrets.FOOTBALL_DATA_ORG_KEY }}
+        run: |
+          if [ -z "$FDORG" ]; then
+            echo "::warning title=Lipsește FOOTBALL_DATA_ORG_KEY::Fără cheia football-data.org, Champions League nu are program și rezultate în pagină. Pune-o la Settings > Secrets and variables > Actions > New repository secret (cheie gratuită: football-data.org/client/register)."
+          else
+            echo "cheia football-data.org: setată"
+          fi
 
       - name: Generează site-ul
         env:

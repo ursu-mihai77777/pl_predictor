@@ -1,5 +1,5 @@
 """
-euro_fetch.py -- ține la zi CSV-ul european (Europa League / Conference League) fără să-l completezi de mână.
+euro_fetch.py -- ține la zi CSV-ul european (Champions League / Europa League / Conference League) fără să-l completezi de mână.
 
 Ce face (în ordine, la fiecare rulare a site-ului):
   1. `merge_shipped`: copia ta de lucru (`<PL_PREDICTOR_DIR>/europa.csv`) primește rândurile și scorurile din fișierul livrat cu codul
@@ -36,7 +36,7 @@ import european_cups as ec
 
 COLUMNS = ["Date", "Time", "Competition", "Stage", "Home", "HomeCountry", "Away", "AwayCountry", "FTHG", "FTAG"]
 ESPN_URL = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={day}"
-ESPN_SLUGS = {"EL": "uefa.europa", "ECL": "uefa.europa.conf"}
+ESPN_SLUGS = {"CL": "uefa.champions", "EL": "uefa.europa", "ECL": "uefa.europa.conf"}
 CET = ZoneInfo("Europe/Paris")                           # «ora de pe UEFA.com» din CSV = Europa Centrală (CET/CEST)
 _EXTRA_TIME = re.compile(r"AET|PEN|EXTRA|SHOOT", re.I)   # prelungiri / penalty-uri: scorul ESPN nu mai e cel de la 90 de minute
 
@@ -49,6 +49,7 @@ ALIASES = {"fc copenhagen": "kobenhavn", "copenhagen": "kobenhavn", "red star be
            "slavia prague": "slavia praha", "sparta prague": "sparta praha", "viktoria plzen": "viktoria plzen", "pafos": "pafos", "fk crvena zvezda": "crvena zvezda",
            "inter milan": "inter", "gent": "gent", "kaa gent": "gent", "union st gilloise": "union saint gilloise", "royale union saint gilloise": "union saint gilloise",
            "paok": "paok", "paok salonika": "paok", "az": "az alkmaar", "heart of midlothian": "heart of midlothian", "hearts": "heart of midlothian",
+           "bayern munich": "bayern munchen", "sporting lisbon": "sporting cp", "internazionale": "inter", "psv": "psv eindhoven", "man united": "manchester united", "man city": "manchester city", "psg": "paris saint germain",
            "nk celje": "celje", "kups": "kups kuopio", "kuopion palloseura": "kups kuopio", "universitatea craiova": "universitatea craiova", "u craiova 1948": "universitatea craiova"}
 
 
@@ -175,7 +176,7 @@ def parse_events(comp: str, payload: dict) -> tuple[list[dict], list[str]]:
     return out, problems
 
 
-def fetch_espn(today, days_back=3, days_ahead=14, comps=("EL", "ECL"), get=_http_get, log=print) -> tuple[list[dict], dict]:
+def fetch_espn(today, days_back=3, days_ahead=14, comps=("CL", "EL", "ECL"), get=_http_get, log=print) -> tuple[list[dict], dict]:
     """O cerere pe zi și competiție. După 3 erori de rețea la rând pentru o competiție, renunț la ea (raportat)."""
     today = date.fromisoformat(str(today)[:10])
     events, rep = [], {}

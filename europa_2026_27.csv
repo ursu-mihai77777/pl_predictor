@@ -1,4 +1,22 @@
 Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
+2026-09-08,,CL,Matchday 1,AEK Athens,GRE,LASK,AUT,1,0
+2026-09-08,,CL,Matchday 1,Club Brugge,BEL,Aston Villa,ENG,2,3
+2026-09-08,,CL,Matchday 1,Borussia Dortmund,GER,Villarreal,ESP,3,2
+2026-09-08,,CL,Matchday 1,Porto,POR,Manchester City,ENG,0,2
+2026-09-08,,CL,Matchday 1,Lille,FRA,Real Betis,ESP,2,3
+2026-09-08,,CL,Matchday 1,Real Madrid,ESP,Inter,ITA,2,1
+2026-09-09,,CL,Matchday 1,Barcelona,ESP,Feyenoord,NED,5,1
+2026-09-09,,CL,Matchday 1,Stuttgart,GER,Viking,NOR,3,1
+2026-09-09,,CL,Matchday 1,Liverpool,ENG,Atlético de Madrid,ESP,2,1
+2026-09-09,,CL,Matchday 1,Paris Saint-Germain,FRA,Slovan Bratislava,SVK,6,1
+2026-09-09,,CL,Matchday 1,Sporting CP,POR,Galatasaray,TUR,3,1
+2026-09-09,,CL,Matchday 1,Napoli,ITA,Arsenal,ENG,0,1
+2026-09-10,,CL,Matchday 1,Fenerbahçe,TUR,Roma,ITA,1,1
+2026-09-10,,CL,Matchday 1,PSV Eindhoven,NED,Shakhtar Donetsk,UKR,1,1
+2026-09-10,,CL,Matchday 1,Como,ITA,RB Leipzig,GER,4,1
+2026-09-10,,CL,Matchday 1,Bayern München,GER,Bodø/Glimt,NOR,5,0
+2026-09-10,,CL,Matchday 1,Manchester United,ENG,Sabah,AZE,4,0
+2026-09-10,,CL,Matchday 1,Slavia Praha,CZE,Lens,FRA,2,3
 2026-09-16,,EL,Matchday 1,Ararat-Armenia,ARM,AC Sparta Praha,CZE,1,4
 2026-09-16,,EL,Matchday 1,Bayer Leverkusen,GER,Celje,SVN,2,0
 2026-09-16,,EL,Matchday 1,Hapoel Be'er Sheva,ISR,Dinamo Zagreb,CRO,0,0
@@ -17,6 +35,24 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2026-09-17,,EL,Matchday 1,OFI Crete,GRE,TSG 1899 Hoffenheim,GER,2,0
 2026-09-17,,EL,Matchday 1,Real Sociedad,ESP,Bournemouth,ENG,1,2
 2026-09-17,,EL,Matchday 1,Viktoria Plzeň,CZE,Union Saint-Gilloise,BEL,0,3
+2026-10-13,,CL,Matchday 2,Lens,FRA,Sporting CP,POR,0,2
+2026-10-13,,CL,Matchday 2,Sabah,AZE,Slavia Praha,CZE,2,0
+2026-10-13,,CL,Matchday 2,Arsenal,ENG,Lille,FRA,3,0
+2026-10-13,,CL,Matchday 2,Atlético de Madrid,ESP,Manchester United,ENG,2,0
+2026-10-13,,CL,Matchday 2,Inter,ITA,Club Brugge,BEL,3,4
+2026-10-13,,CL,Matchday 2,Galatasaray,TUR,Barcelona,ESP,1,4
+2026-10-13,,CL,Matchday 2,RB Leipzig,GER,PSV Eindhoven,NED,1,0
+2026-10-13,,CL,Matchday 2,Viking,NOR,Bayern München,GER,3,3
+2026-10-13,,CL,Matchday 2,Villarreal,ESP,Napoli,ITA,3,1
+2026-10-14,,CL,Matchday 2,Feyenoord,NED,Como,ITA,3,2
+2026-10-14,,CL,Matchday 2,LASK,AUT,Liverpool,ENG,3,6
+2026-10-14,,CL,Matchday 2,Roma,ITA,Real Madrid,ESP,3,4
+2026-10-14,,CL,Matchday 2,Aston Villa,ENG,Fenerbahçe,TUR,6,0
+2026-10-14,,CL,Matchday 2,Shakhtar Donetsk,UKR,AEK Athens,GRE,3,1
+2026-10-14,,CL,Matchday 2,Bodø/Glimt,NOR,Borussia Dortmund,GER,1,0
+2026-10-14,,CL,Matchday 2,Manchester City,ENG,Paris Saint-Germain,FRA,2,4
+2026-10-14,,CL,Matchday 2,Real Betis,ESP,Porto,POR,3,2
+2026-10-14,,CL,Matchday 2,Slovan Bratislava,SVK,Stuttgart,GER,0,3
 2026-10-15,,ECL,Matchday 1,Atalanta,ITA,Pafos FC,CYP,3,1
 2026-10-15,,ECL,Matchday 1,Brighton & Hove Albion,ENG,Kauno Žalgiris,LTU,4,0
 2026-10-15,,ECL,Matchday 1,CSKA Sofia,BUL,AS Monaco,FRA,1,2
@@ -53,6 +89,24 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2026-10-15,,EL,Matchday 2,TSG 1899 Hoffenheim,GER,Beşiktaş,TUR,2,3
 2026-10-15,,EL,Matchday 2,Torreense,POR,Sunderland,ENG,1,2
 2026-10-15,,EL,Matchday 2,Union Saint-Gilloise,BEL,Real Sociedad,ESP,1,1
+2026-10-20,,CL,Matchday 3,Fenerbahçe,TUR,Slavia Praha,CZE,2,2
+2026-10-20,,CL,Matchday 3,Sabah,AZE,Borussia Dortmund,GER,1,2
+2026-10-20,,CL,Matchday 3,Roma,ITA,Slovan Bratislava,SVK,4,0
+2026-10-20,,CL,Matchday 3,Porto,POR,PSV Eindhoven,NED,0,1
+2026-10-20,,CL,Matchday 3,Liverpool,ENG,Villarreal,ESP,4,3
+2026-10-20,,CL,Matchday 3,Manchester City,ENG,AEK Athens,GRE,5,1
+2026-10-20,,CL,Matchday 3,Paris Saint-Germain,FRA,Barcelona,ESP,4,2
+2026-10-20,,CL,Matchday 3,Napoli,ITA,Bodø/Glimt,NOR,4,3
+2026-10-20,,CL,Matchday 3,Stuttgart,GER,Atlético de Madrid,ESP,1,1
+2026-10-21,,CL,Matchday 3,Como,ITA,Manchester United,ENG,4,1
+2026-10-21,,CL,Matchday 3,Lille,FRA,Galatasaray,TUR,2,4
+2026-10-21,,CL,Matchday 3,Aston Villa,ENG,Viking,NOR,3,1
+2026-10-21,,CL,Matchday 3,Club Brugge,BEL,Lens,FRA,3,0
+2026-10-21,,CL,Matchday 3,Bayern München,GER,Arsenal,ENG,2,2
+2026-10-21,,CL,Matchday 3,Inter,ITA,Shakhtar Donetsk,UKR,1,0
+2026-10-21,,CL,Matchday 3,Real Madrid,ESP,RB Leipzig,GER,4,1
+2026-10-21,,CL,Matchday 3,Real Betis,ESP,Feyenoord,NED,1,0
+2026-10-21,,CL,Matchday 3,Sporting CP,POR,LASK,AUT,2,3
 2026-10-22,,ECL,Matchday 2,AFC Ajax,NED,Atalanta,ITA,2,0
 2026-10-22,,ECL,Matchday 2,AGF Aarhus,DEN,Egnatia,ALB,1,1
 2026-10-22,,ECL,Matchday 2,AS Monaco,FRA,SC Freiburg,GER,3,0
@@ -89,6 +143,24 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2026-10-22,,EL,Matchday 3,TSG 1899 Hoffenheim,GER,Olympique Lyonnais,FRA,3,0
 2026-10-22,,EL,Matchday 3,Union Saint-Gilloise,BEL,Hapoel Be'er Sheva,ISR,4,0
 2026-10-22,,EL,Matchday 3,Viktoria Plzeň,CZE,Levski Sofia,BUL,1,2
+2026-11-03,,CL,Matchday 4,Shakhtar Donetsk,UKR,Sporting CP,POR,0,1
+2026-11-03,,CL,Matchday 4,Galatasaray,TUR,Stuttgart,GER,2,0
+2026-11-03,,CL,Matchday 4,Atlético de Madrid,ESP,Bayern München,GER,0,2
+2026-11-03,,CL,Matchday 4,Barcelona,ESP,Aston Villa,ENG,3,0
+2026-11-03,,CL,Matchday 4,Feyenoord,NED,Inter,ITA,0,3
+2026-11-03,,CL,Matchday 4,Bodø/Glimt,NOR,Lille,FRA,0,0
+2026-11-03,,CL,Matchday 4,LASK,AUT,Slovan Bratislava,SVK,4,0
+2026-11-03,,CL,Matchday 4,Manchester United,ENG,Roma,ITA,3,2
+2026-11-03,,CL,Matchday 4,Villarreal,ESP,Paris Saint-Germain,FRA,0,6
+2026-11-04,,CL,Matchday 4,AEK Athens,GRE,Real Madrid,ESP,2,3
+2026-11-04,,CL,Matchday 4,Fenerbahçe,TUR,Liverpool,ENG,3,2
+2026-11-04,,CL,Matchday 4,Borussia Dortmund,GER,Real Betis,ESP,2,1
+2026-11-04,,CL,Matchday 4,Porto,POR,Napoli,ITA,4,1
+2026-11-04,,CL,Matchday 4,PSV Eindhoven,NED,Club Brugge,BEL,1,2
+2026-11-04,,CL,Matchday 4,RB Leipzig,GER,Manchester City,ENG,2,3
+2026-11-04,,CL,Matchday 4,Lens,FRA,Como,ITA,1,9
+2026-11-04,,CL,Matchday 4,Slavia Praha,CZE,Arsenal,ENG,1,2
+2026-11-04,,CL,Matchday 4,Viking,NOR,Sabah,AZE,4,1
 2026-11-04,16:30,EL,Matchday 4,Rennes,FRA,Olympiakos Piraeus,GRE,0,0
 2026-11-05,18:45,ECL,Matchday 3,AGF Aarhus,DEN,Sporting Braga,POR,0,0
 2026-11-05,18:45,ECL,Matchday 3,Atalanta,ITA,FK Kairat,KAZ,1,1
@@ -125,6 +197,24 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2026-11-05,21:00,EL,Matchday 4,Sturm Graz,AUT,Celje,SVN,2,3
 2026-11-05,21:00,EL,Matchday 4,Sunderland,ENG,Dinamo Zagreb,CRO,0,2
 2026-11-05,21:00,EL,Matchday 4,Torreense,POR,Ararat-Armenia,ARM,3,2
+2026-11-24,,CL,Matchday 5,Bodø/Glimt,NOR,LASK,AUT,1,0
+2026-11-24,,CL,Matchday 5,Galatasaray,TUR,Aston Villa,ENG,1,0
+2026-11-24,,CL,Matchday 5,Arsenal,ENG,Borussia Dortmund,GER,1,1
+2026-11-24,,CL,Matchday 5,Como,ITA,AEK Athens,GRE,1,0
+2026-11-24,,CL,Matchday 5,Feyenoord,NED,Porto,POR,0,1
+2026-11-24,,CL,Matchday 5,Manchester City,ENG,Napoli,ITA,2,2
+2026-11-24,,CL,Matchday 5,RB Leipzig,GER,Lens,FRA,3,1
+2026-11-24,,CL,Matchday 5,Real Madrid,ESP,PSV Eindhoven,NED,5,1
+2026-11-24,,CL,Matchday 5,Slovan Bratislava,SVK,Real Betis,ESP,0,2
+2026-11-25,,CL,Matchday 5,Sabah,AZE,Barcelona,ESP,1,4
+2026-11-25,,CL,Matchday 5,Slavia Praha,CZE,Villarreal,ESP,0,1
+2026-11-25,,CL,Matchday 5,Atlético de Madrid,ESP,Viking,NOR,2,0
+2026-11-25,,CL,Matchday 5,Club Brugge,BEL,Liverpool,ENG,0,3
+2026-11-25,,CL,Matchday 5,Inter,ITA,Stuttgart,GER,2,0
+2026-11-25,,CL,Matchday 5,Shakhtar Donetsk,UKR,Fenerbahçe,TUR,0,1
+2026-11-25,,CL,Matchday 5,Lille,FRA,Bayern München,GER,2,1
+2026-11-25,,CL,Matchday 5,Paris Saint-Germain,FRA,Roma,ITA,2,2
+2026-11-25,,CL,Matchday 5,Sporting CP,POR,Manchester United,ENG,2,2
 2026-11-26,16:30,ECL,Matchday 4,FK Kairat,KAZ,Mjällby AIF,SWE,1,0
 2026-11-26,18:45,ECL,Matchday 4,AFC Ajax,NED,FC Thun,SUI,4,0
 2026-11-26,18:45,ECL,Matchday 4,Brighton & Hove Albion,ENG,Universitatea Craiova,ROU,4,0
@@ -161,6 +251,24 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2026-11-26,21:00,EL,Matchday 5,Sunderland,ENG,Jagiellonia Białystok,POL,1,1
 2026-11-26,21:00,EL,Matchday 5,TSG 1899 Hoffenheim,GER,Sturm Graz,AUT,3,1
 2026-11-26,21:00,EL,Matchday 5,Torreense,POR,Celtic,SCO,1,2
+2026-12-08,18:45,CL,Matchday 6,Viking,NOR,Feyenoord,NED,,
+2026-12-08,18:45,CL,Matchday 6,Villarreal,ESP,Sabah,AZE,,
+2026-12-08,21:00,CL,Matchday 6,AEK Athens,GRE,Galatasaray,TUR,,
+2026-12-08,21:00,CL,Matchday 6,Roma,ITA,Sporting CP,POR,,
+2026-12-08,21:00,CL,Matchday 6,Aston Villa,ENG,Paris Saint-Germain,FRA,,
+2026-12-08,21:00,CL,Matchday 6,Barcelona,ESP,Manchester City,ENG,,
+2026-12-08,21:00,CL,Matchday 6,Bayern München,GER,Slavia Praha,CZE,,
+2026-12-08,21:00,CL,Matchday 6,Manchester United,ENG,RB Leipzig,GER,,
+2026-12-08,21:00,CL,Matchday 6,Napoli,ITA,Club Brugge,BEL,,
+2026-12-09,18:45,CL,Matchday 6,Real Betis,ESP,Como,ITA,,
+2026-12-09,18:45,CL,Matchday 6,Slovan Bratislava,SVK,Shakhtar Donetsk,UKR,,
+2026-12-09,21:00,CL,Matchday 6,Arsenal,ENG,Real Madrid,ESP,,
+2026-12-09,21:00,CL,Matchday 6,Borussia Dortmund,GER,Inter,ITA,,
+2026-12-09,21:00,CL,Matchday 6,LASK,AUT,Fenerbahçe,TUR,,
+2026-12-09,21:00,CL,Matchday 6,Liverpool,ENG,Porto,POR,,
+2026-12-09,21:00,CL,Matchday 6,Lens,FRA,Bodø/Glimt,NOR,,
+2026-12-09,21:00,CL,Matchday 6,PSV Eindhoven,NED,Atlético de Madrid,ESP,,
+2026-12-09,21:00,CL,Matchday 6,Stuttgart,GER,Lille,FRA,,
 2026-12-10,16:30,ECL,Matchday 5,FK Kairat,KAZ,Universitatea Craiova,ROU,,
 2026-12-10,18:45,ECL,Matchday 5,FC København,DEN,FC Lugano,SUI,,
 2026-12-10,18:45,ECL,Matchday 5,Getafe CF,ESP,Inter Escaldes,AND,,
@@ -215,6 +323,24 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2026-12-17,21:00,ECL,Matchday 6,Panathinaikos,GRE,Brighton & Hove Albion,ENG,,
 2026-12-17,21:00,ECL,Matchday 6,Sporting Braga,POR,Egnatia,ALB,,
 2026-12-17,21:00,ECL,Matchday 6,Universitatea Craiova,ROU,FC København,DEN,,
+2027-01-19,18:45,CL,Matchday 7,Bodø/Glimt,NOR,Atlético de Madrid,ESP,,
+2027-01-19,18:45,CL,Matchday 7,Galatasaray,TUR,Feyenoord,NED,,
+2027-01-19,21:00,CL,Matchday 7,AEK Athens,GRE,Roma,ITA,,
+2027-01-19,21:00,CL,Matchday 7,Aston Villa,ENG,Borussia Dortmund,GER,,
+2027-01-19,21:00,CL,Matchday 7,Inter,ITA,Liverpool,ENG,,
+2027-01-19,21:00,CL,Matchday 7,Porto,POR,Slavia Praha,CZE,,
+2027-01-19,21:00,CL,Matchday 7,Lille,FRA,Slovan Bratislava,SVK,,
+2027-01-19,21:00,CL,Matchday 7,Real Madrid,ESP,LASK,AUT,,
+2027-01-19,21:00,CL,Matchday 7,Stuttgart,GER,Club Brugge,BEL,,
+2027-01-20,18:45,CL,Matchday 7,Fenerbahçe,TUR,Villarreal,ESP,,
+2027-01-20,18:45,CL,Matchday 7,Sabah,AZE,Napoli,ITA,,
+2027-01-20,21:00,CL,Matchday 7,Como,ITA,Paris Saint-Germain,FRA,,
+2027-01-20,21:00,CL,Matchday 7,Manchester United,ENG,Bayern München,GER,,
+2027-01-20,21:00,CL,Matchday 7,RB Leipzig,GER,Shakhtar Donetsk,UKR,,
+2027-01-20,21:00,CL,Matchday 7,Lens,FRA,Manchester City,ENG,,
+2027-01-20,21:00,CL,Matchday 7,Real Betis,ESP,Arsenal,ENG,,
+2027-01-20,21:00,CL,Matchday 7,Sporting CP,POR,Barcelona,ESP,,
+2027-01-20,21:00,CL,Matchday 7,Viking,NOR,PSV Eindhoven,NED,,
 2027-01-21,18:45,EL,Matchday 7,Ararat-Armenia,ARM,Celje,SVN,,
 2027-01-21,18:45,EL,Matchday 7,Beşiktaş,TUR,Union Saint-Gilloise,BEL,,
 2027-01-21,18:45,EL,Matchday 7,Ferencvárosi TC,HUN,Juventus,ITA,,
@@ -233,6 +359,24 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2027-01-21,21:00,EL,Matchday 7,Levski Sofia,BUL,Milan,ITA,,
 2027-01-21,21:00,EL,Matchday 7,RSC Anderlecht,BEL,Sunderland,ENG,,
 2027-01-21,21:00,EL,Matchday 7,Rennes,FRA,Omonia Nikosia,CYP,,
+2027-01-27,21:00,CL,Matchday 8,Arsenal,ENG,Sabah,AZE,,
+2027-01-27,21:00,CL,Matchday 8,Roma,ITA,Lille,FRA,,
+2027-01-27,21:00,CL,Matchday 8,Atlético de Madrid,ESP,Fenerbahçe,TUR,,
+2027-01-27,21:00,CL,Matchday 8,Borussia Dortmund,GER,AEK Athens,GRE,,
+2027-01-27,21:00,CL,Matchday 8,Club Brugge,BEL,Bodø/Glimt,NOR,,
+2027-01-27,21:00,CL,Matchday 8,Bayern München,GER,Real Betis,ESP,,
+2027-01-27,21:00,CL,Matchday 8,Barcelona,ESP,Como,ITA,,
+2027-01-27,21:00,CL,Matchday 8,Shakhtar Donetsk,UKR,Real Madrid,ESP,,
+2027-01-27,21:00,CL,Matchday 8,Feyenoord,NED,RB Leipzig,GER,,
+2027-01-27,21:00,CL,Matchday 8,LASK,AUT,Porto,POR,,
+2027-01-27,21:00,CL,Matchday 8,Liverpool,ENG,Lens,FRA,,
+2027-01-27,21:00,CL,Matchday 8,Manchester City,ENG,Sporting CP,POR,,
+2027-01-27,21:00,CL,Matchday 8,Paris Saint-Germain,FRA,Galatasaray,TUR,,
+2027-01-27,21:00,CL,Matchday 8,PSV Eindhoven,NED,Stuttgart,GER,,
+2027-01-27,21:00,CL,Matchday 8,Slavia Praha,CZE,Aston Villa,ENG,,
+2027-01-27,21:00,CL,Matchday 8,Napoli,ITA,Viking,NOR,,
+2027-01-27,21:00,CL,Matchday 8,Villarreal,ESP,Manchester United,ENG,,
+2027-01-27,21:00,CL,Matchday 8,Slovan Bratislava,SVK,Inter,ITA,,
 2027-01-28,21:00,EL,Matchday 8,AC Sparta Praha,CZE,Rennes,FRA,,
 2027-01-28,21:00,EL,Matchday 8,Benfica,POR,AZ Alkmaar,NED,,
 2027-01-28,21:00,EL,Matchday 8,Bournemouth,ENG,Hapoel Be'er Sheva,ISR,,

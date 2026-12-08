@@ -848,6 +848,20 @@ details.fold > summary { cursor: pointer; font-size: 13px; color: var(--accent);
       h += '<details class="banner"><summary><span><b>Europa / Conference League: verifică datele</b> · ' + esc(pr[0]) + '</span><span class="more-i">detalii</span></summary><div class="bd">' +
         pr.map(function (x) { return "<div>" + esc(x) + ".</div>"; }).join("") + "<div>Jurnalul rulării (Colab sau GitHub Actions) spune exact care meciuri; cele europene vin din europa.csv (README 8.19).</div></div></details>";
     }
+    var FD = META.fdorg;
+    if (FD) {
+      var fp = [], lab = function (c) { var x = META.competitions.filter(function (k) { return k.key === c; })[0]; return x ? x.label : c; };
+      if (!FD.key) fp.push(FD.cl_until ?
+        { s: "fără cheie, Champions League e doar din fișierul livrat, până pe " + sdate(FD.cl_until), l: "lipsește cheia football-data.org (secretul FOOTBALL_DATA_ORG_KEY nu există sau e gol). Champions League vine acum doar din fișierul livrat europa_2026_27.csv, cu scoruri și ore completate de la ESPN, până pe " + sdate(FD.cl_until) + "; eliminatoriile de după nu vor avea meciuri fără cheie. Cheie gratuită: football-data.org/client/register" } :
+        { s: "lipsește cheia (FOOTBALL_DATA_ORG_KEY), Champions League nu are meciuri", l: "lipsește cheia football-data.org (secretul FOOTBALL_DATA_ORG_KEY nu există sau e gol). De acolo vin tot programul și toate rezultatele din Champions League 2026-27, deci CL nu apare în pagină până nu o pui. Cheie gratuită: football-data.org/client/register" });
+      Object.keys(FD.comps || {}).forEach(function (c) {
+        var r = FD.comps[c];
+        if (!r.ok) fp.push({ s: lab(c) + ": cererea a eșuat", l: lab(c) + ": cererea către football-data.org a eșuat, " + r.msg });
+        else if (r.n_unresolved) fp.push({ s: lab(c) + ": " + nm(r.n_unresolved, "club nerecunoscut", "cluburi nerecunoscute"), l: lab(c) + ": " + nm(r.n_unresolved, "club nerecunoscut", "cluburi nerecunoscute") + " (meciurile lor sunt sărite): " + r.unresolved.join(", ") + (r.n_unresolved > r.unresolved.length ? " …" : "") });
+      });
+      if (fp.length) h += '<details class="banner" id="fdbanner"><summary><span><b>football-data.org: verifică</b> · ' + esc(fp[0].s) + (fp.length > 1 ? " (+" + (fp.length - 1) + ")" : "") + '</span><span class="more-i">detalii</span></summary><div class="bd">' +
+        fp.map(function (x) { return "<div>" + esc(x.l) + ".</div>"; }).join("") + "<div>Jurnalul rulării (GitHub Actions sau Colab) are câte o linie «football-data.org …» pentru fiecare competiție.</div></div></details>";
+    }
     var bad = META.freshness.filter(function (f) { return f.level !== "ok" && have[f.comp]; });
     var none = META.competitions.filter(function (c) { return !have[c.key]; }).map(function (c) { return c.label; });
     var noneTxt = none.length ? "<div>Fără meciuri în această perioadă pentru: " + esc(none.join(", ")) + ". Sursa gratuită de programe nu le are (sau n-au meciuri în interval).</div>" : "";

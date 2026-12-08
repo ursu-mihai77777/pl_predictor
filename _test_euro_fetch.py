@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as td:
     # ---------- 1. îmbinarea
     w = td / "europa.csv"
     r1 = ef.merge_shipped(w, SHIPPED)
-    assert r1["created"] and r1["added"] == len(SH) == 252 and ef.read_rows(w) == SH
+    assert r1["created"] and r1["added"] == len(SH) == 396 and ef.read_rows(w) == SH
     old = [dict(r) for r in SH if r["Date"] <= "2026-11-04"]
     for r in old:
         if r["Date"] == "2026-11-04":
@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as td:
     assert len(r2["conflicts"]) == 1 and victim["Home"] in r2["conflicts"][0], r2["conflicts"]
     got = {(r["Date"], r["Competition"], r["Home"]): r for r in ef.read_rows(w)}
     assert (got[(victim["Date"], "EL", victim["Home"])]["FTHG"], got[(victim["Date"], "EL", victim["Home"])]["FTAG"]) == ("9", "9")
-    assert len(got) == len(SH) == 252 and not r2["duplicates"]
+    assert len(got) == len(SH) == 396 and not r2["duplicates"]
     again = ef.merge_shipped(w, SHIPPED)
     assert again["added"] == 0 and again["filled_scores"] == 0, "a doua îmbinare nu mai are ce adăuga"
     print("1) îmbinare: creat %d rânduri; vechi -> +%d rânduri, +%d scoruri; scorul tău păstrat + conflict raportat; idempotentă" % (len(SH), r2["added"], r2["filled_scores"]))
@@ -129,7 +129,7 @@ with tempfile.TemporaryDirectory() as td:
         raise OSError("Network is unreachable")
     rep3 = ef.update(w3, None, today="2026-11-26", get=boom)
     assert not rep3["ok"] and w3.read_bytes() == before and any("niciun meci" in n for n in rep3["notes"]), rep3["notes"]
-    assert len(calls) == 6, f"3 erori la rând pe fiecare din cele 2 competiții, apoi renunț: {len(calls)} cereri"
+    assert len(calls) == 9, f"3 erori la rând pe fiecare din cele 3 competiții (CL, EL, ECL), apoi renunț: {len(calls)} cereri"
     assert all(len(r["errors"]) == 4 for r in rep3["fetch"].values())
     rep4 = ef.update(w3, None, today="2026-11-26", get=lambda url, timeout=15.0: {"nimic": 1})
     assert not rep4["ok"] and w3.read_bytes() == before and all(r["problems"] for r in rep4["fetch"].values())
@@ -137,7 +137,7 @@ with tempfile.TemporaryDirectory() as td:
     assert not rep5["ok"] and w3.read_bytes() == before and all(r["problems"] for r in rep5["fetch"].values())
     rep6 = ef.update(td / "nu_exista.csv", None, today="2026-11-26", get=boom)
     assert not rep6["ok"] and any("nu există" in n for n in rep6["notes"])
-    print("3) rețea căzută / format greșit / fără fișier: CSV neatins, raport onest, 6 cereri (nu insistă)")
+    print("3) rețea căzută / format greșit / fără fișier: CSV neatins, raport onest, 9 cereri (nu insistă)")
 
     # ---------- 4. fișierul rezultat e citit de parser
     import cups_inference as ci

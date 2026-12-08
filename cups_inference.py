@@ -239,8 +239,12 @@ def parse_fdorg_matches(js: dict, registry: ec.ClubRegistry, competition: str = 
                 continue
             if h and a:
                 played.append(dict(base, FTHG=int(ft["home"]), FTAG=int(ft["away"]), Awarded=(status == "AWARDED")))
-        elif status in ("SCHEDULED", "TIMED"):
-            upcoming.append(base)
+        elif status in ("SCHEDULED", "TIMED", "IN_PLAY", "PAUSED", "LIVE"):         # un meci în desfășurare nu dispare din pagină până nu are scor final
+            try:
+                kick = pd.Timestamp(m["utcDate"]).tz_convert("Europe/Paris").tz_localize(None)       # ora Europei Centrale, ca în CSV-ul european (UEFA.com)
+            except (TypeError, ValueError):
+                kick = pd.NaT
+            upcoming.append(dict(base, Kickoff=kick))
     rep = dict(played=len(played), upcoming=len(upcoming), unresolved_names=sorted(unresolved), skipped_without_90min_score=skipped)
     return (make_match_rows(played) if played else pd.DataFrame()), pd.DataFrame(upcoming), rep
 
@@ -376,7 +380,7 @@ def parse_euro_csv(path_or_text, registry: ec.ClubRegistry, today=None) -> tuple
         pl = [x["Date"] for x in played if x["Competition"] == comp]
         up = [x["Date"] for x in upcoming if x["Competition"] == comp]
         by_comp[comp] = dict(played=len(pl), upcoming=len(up), last_played=str(max(pl).date()) if pl else None,
-                             next_date=str(min(up).date()) if up else None)
+                             next_date=str(min(up).date()) if up else None, last_date=str(max(pl + up).date()))
     rep = dict(rows=len(df), played=len(played), upcoming=len(upcoming), created=created, unknown_names=sorted(unknown),
                errors=errors[:30], n_errors=len(errors), by_competition=by_comp)
     return (make_match_rows(played) if played else pd.DataFrame()), pd.DataFrame(upcoming), rep
@@ -489,6 +493,15 @@ class CupEngine:
                 matches, added = merge_matches(matches, extra)
                 report["fd_couk_added"] = added
         upcoming_parts: list[pd.DataFrame] = []
+        pre_created: list = []
+        if euro_csv is not None and fdorg_key:
+            # clubul din CSV care nu e în openfootball (Viking, Sabah...) se creează ÎNAINTE de football-data.org, altfel meciurile lui de acolo
+            # ar apărea ca «cluburi nerecunoscute» deși CSV-ul le acoperă; `created` rămâne în raport (se unește mai jos cu cel de la `apply_euro_csv`)
+            try:
+                pre_created = list(parse_euro_csv(euro_csv, reg)[2].get("created") or [])
+            except Exception:
+                pre_created = []                                                  # eroarea reală o raportează `apply_euro_csv` mai jos
+        report["fdorg_key"] = bool(fdorg_key)            # fără cheie, football-data.org se sare (altfel tăcut: Champions League nu are altă sursă)
         if fdorg_key:
             report["fdorg"], report["fdorg_added"] = {}, 0
             for comp in fdorg_competitions:
@@ -513,6 +526,8 @@ class CupEngine:
                 report["results_csv_added"] = added
         if euro_csv is not None:
             matches, upcoming, rep = apply_euro_csv(matches, reg, euro_csv, upcoming)
+            if pre_created:
+                rep["created"] = pre_created + list(rep.get("created") or [])
             report["euro_csv"] = rep
         report["matches_added_total"] = len(matches) - n_before
         eng = cls(matches, reg, report=report, today=today)
@@ -724,6 +739,68 @@ class CupEngine:
         return bad
 
 
+def _fdorg_reason(error: str) -> str:
+    """Eroarea brută (HTTPError, ConnectionError...) -> o explicație pe înțelesul omului. Cheia nu apare niciodată: stă în antet, nu în adresă."""
+    e = str(error or "")
+    m = re.search(r"\b(4\d\d|5\d\d)\b", e)
+    code = int(m.group(1)) if m else None
+    if code == 403:
+        return "cheia e respinsă sau planul gratuit nu include competiția (HTTP 403)"
+    if code == 401:
+        return "cheia nu e recunoscută (HTTP 401): verifică dacă e copiată întreagă, fără spații"
+    if code == 429:
+        return "prea multe cereri (planul gratuit: 10 pe minut), reîncearcă peste un minut (HTTP 429)"
+    if code == 404:
+        return "competiția sau sezonul nu există la ei (HTTP 404)"
+    if code and code >= 500:
+        return f"serverul football-data.org nu răspunde (HTTP {code})"
+    if re.search(r"Connection|Timeout|timed out|Max retries|Name or service|resolve", e, re.I):
+        return "nu s-a putut ajunge la football-data.org (rețea / timp depășit)"
+    return e[:140] or "eroare necunoscută"
+
+
+def fdorg_status(report: dict | None) -> dict | None:
+    """Pentru pagină: ce a făcut football-data.org la ultima construire. `None` = nu s-a încercat (motor offline / de test).
+    {key: bool, comps: {cod: {ok, played, upcoming, unresolved[:8], n_unresolved | msg}}}"""
+    if not report or "fdorg_key" not in report:
+        return None
+    comps = {}
+    for c, r in (report.get("fdorg") or {}).items():
+        if "error" in r:
+            comps[c] = dict(ok=False, msg=_fdorg_reason(r["error"]))
+        else:
+            un = list(r.get("unresolved_names") or [])
+            comps[c] = dict(ok=True, played=int(r.get("played", 0)), upcoming=int(r.get("upcoming", 0)), unresolved=un[:8], n_unresolved=len(un))
+    return dict(key=bool(report["fdorg_key"]), comps=comps, cl_until=_cl_csv_until(report))
+
+
+def _cl_csv_until(report: dict | None) -> str | None:
+    """Ultima dată cu un meci de Champions League din CSV-ul european (ISO), dacă CSV-ul a fost citit: până atunci CL are program și fără cheie."""
+    return (((report or {}).get("euro_csv") or {}).get("by_competition") or {}).get("CL", {}).get("last_date")
+
+
+def fdorg_lines(report: dict | None) -> list[str]:
+    """Rânduri de jurnal pentru build_site: ce a dat football-data.org, pe competiție (în Actions / Colab trebuie să se vadă, nu doar în raport)."""
+    st = fdorg_status(report)
+    if st is None:
+        return []
+    if not st["key"]:
+        until = st.get("cl_until")
+        cl = (f"Champions League vine doar din fișierul livrat europa_2026_27.csv (+ scoruri și ore de la ESPN), până pe {until}; eliminatoriile de după nu vor avea meciuri fără cheie"
+              if until else "Champions League 2026-27 nu are altă sursă gratuită, deci NU va avea meciuri în pagină")
+        return [f"football-data.org: FĂRĂ CHEIE (FOOTBALL_DATA_ORG_KEY lipsește sau e goală). {cl}. "
+                "Cheie gratuită: https://www.football-data.org/client/register ; GitHub: Settings -> Secrets and variables -> Actions -> FOOTBALL_DATA_ORG_KEY."]
+    out = []
+    for c, r in st["comps"].items():
+        label = COMPETITIONS.get(c, {}).get("label", c)
+        if not r["ok"]:
+            out.append(f"football-data.org {label}: EȘUAT, {r['msg']}")
+        else:
+            out.append(f"football-data.org {label}: {r['played']} jucate, {r['upcoming']} de jucat"
+                       + (f"; {r['n_unresolved']} NUME NERECUNOSCUTE (meciurile lor sunt sărite): {', '.join(r['unresolved'])}" if r["n_unresolved"] else ""))
+    return out
+
+
 def summarize_report(report: dict) -> list[str]:
     """Raportul de construire -> rânduri citibile: ce s-a adăugat, ce a eșuat, ce nume NU s-au potrivit (acestea contează cel mai mult)."""
     out = []
@@ -743,6 +820,11 @@ def summarize_report(report: dict) -> list[str]:
                           if v.get("new_clubs_created") else ""))
     if "fd_couk_added" in report:
         out.append(f"→ din football-data.co.uk au intrat {report['fd_couk_added']} meciuri noi (restul erau deja în openfootball)")
+    if report.get("fdorg_key") is False:
+        until = _cl_csv_until(report)
+        out.append("football-data.org: FĂRĂ CHEIE (FOOTBALL_DATA_ORG_KEY lipsește sau e goală) -> " + (
+            f"Champions League vine doar din europa_2026_27.csv + ESPN, până pe {until}; eliminatoriile nu au sursă gratuită" if until
+            else "Champions League nu are program și rezultate pentru 2026-27 (nicio altă sursă gratuită)"))
     fd = dict(report.get("fdorg") or {})
     if report.get("fdorg_cl"):                                  # raport în formatul vechi (doar CL)
         fd.setdefault("CL", report["fdorg_cl"])

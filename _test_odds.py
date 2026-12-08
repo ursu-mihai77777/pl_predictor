@@ -181,6 +181,25 @@ with tempfile.TemporaryDirectory() as td:
     od.update_odds_log(lp, [dict(ms[0], mkt=dict(o=[2.1, 3.3, 3.6], ou=None))], now + pd.Timedelta(hours=3))
     L4 = od.load_odds_log(lp)
     assert len(L4) == 3 and np.isnan(L4.iloc[-1]["o_over"]), "Peste/Sub dispărut din sursă: rând nou cu NaN, nu valoarea veche"
+    # cotele de la The Odds API merg în fișierul-soră (nu în depozitul public); jurnalul le citește pe amândouă
+    cup = dict(id="2026-12-09|CL|x|y", date="2026-12-09", t="21:00", res=None, mkt=dict(o=[2.0, 3.4, 3.8], ou=[1.9, 1.95], src="The Odds API, mediana a 5 case"))
+    cup1 = dict(id="2026-12-09|CL|z|w", date="2026-12-09", t="21:00", res=None, mkt=dict(o=[2.2, 3.4, 3.4], ou=None, src="The Odds API, 1 casă · acum 3 h"))
+    bet = dict(id="2026-12-09|LEAGUE_ENG|ENG:p|ENG:q", date="2026-12-09", t="20:00", res=None, mkt=dict(o=[2.5, 3.2, 2.9], ou=None, src="Bet365"))
+    main_before = lp.read_text(encoding="utf-8")
+    rr = od.update_odds_log(lp, [cup, cup1, bet], now + pd.Timedelta(hours=4))
+    assert rr["new"] == 3, rr
+    api_p = od.api_log_path(lp)
+    assert api_p.name == "odds_log_api.csv" and api_p.parent == lp.parent and api_p.exists()
+    main_txt, api_txt = lp.read_text(encoding="utf-8"), api_p.read_text(encoding="utf-8")
+    assert "CL" not in main_txt and "ENG:p" in main_txt and main_txt.startswith(main_before), "depozitul public: doar Bet365, fișierul vechi doar prelungit"
+    assert "ENG:p" not in api_txt and api_txt.count("CL|") == 2 and api_txt.count("mid,made_at") == 1
+    L5 = od.load_odds_log(lp)
+    assert len(L5) == 6 and set(L5["mid"]) >= {cup["id"], cup1["id"], bet["id"]}, "încărcarea citește ambele fișiere"
+    rr2 = od.update_odds_log(lp, [cup, cup1, bet], now + pd.Timedelta(hours=5))
+    assert rr2["new"] == 0 and rr2["unchanged"] == 3, rr2          # aceleași cote: nimic nou, nici în fișierul-soră
+    cup["mkt"]["o"] = [1.9, 3.5, 4.0]
+    rr3 = od.update_odds_log(lp, [cup], now + pd.Timedelta(hours=6))
+    assert rr3["new"] == 1 and api_p.read_text(encoding="utf-8").count("CL|") == 3 and lp.read_text(encoding="utf-8") == main_txt
 print("OK\n")
 
 print("=" * 70)

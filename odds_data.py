@@ -323,8 +323,16 @@ def match_odds(matches: list[dict], odds: pd.DataFrame | None, method: str = "pr
 ODDS_LOG_COLUMNS = ["mid", "made_at", "oh", "od", "oa", "o_over", "o_under"]
 
 
-def load_odds_log(path) -> pd.DataFrame:
-    p = Path(path)
+API_LOG_NAME = "odds_log_api.csv"
+
+
+def api_log_path(path) -> Path:
+    """Fișierul-soră în care stau cotele de la The Odds API. NU se salvează în depozitul public (termenii The Odds API interzic redistribuirea
+    cotelor ca fișier descărcabil): trece de la o rulare la alta prin cache-ul GitHub Actions, ca `odds_api_cache.json`."""
+    return Path(path).with_name(API_LOG_NAME)
+
+
+def _read_odds_log_file(p: Path) -> pd.DataFrame:
     if not p.exists() or p.stat().st_size == 0:
         return pd.DataFrame(columns=ODDS_LOG_COLUMNS)
     df = pd.read_csv(p, dtype=str, keep_default_na=False)
@@ -336,9 +344,18 @@ def load_odds_log(path) -> pd.DataFrame:
     return df[ODDS_LOG_COLUMNS]
 
 
+def load_odds_log(path) -> pd.DataFrame:
+    """Jurnalul de cote: fișierul dat + fișierul-soră cu cotele The Odds API (dacă există), în ordinea scrierii pe fiecare."""
+    a, b = _read_odds_log_file(Path(path)), _read_odds_log_file(api_log_path(path))
+    if b.empty:
+        return a
+    return pd.concat([x for x in (a, b) if not x.empty], ignore_index=True)
+
+
 def update_odds_log(path, matches: list[dict], now) -> dict:
     """Adaugă (append-only) cotele meciurilor NEjucate, doar înainte de meci (aceeași regulă anti-scurgere ca registrul de predicții) și doar dacă
-    s-au schimbat față de ultimul rând al meciului. Întoarce {new, unchanged, too_late}."""
+    s-au schimbat față de ultimul rând al meciului. Cotele The Odds API se scriu în fișierul-soră `odds_log_api.csv` (nu în depozitul public).
+    Întoarce {new, unchanged, too_late}."""
     import cups_history as ch
     now = pd.Timestamp(now)
     log = load_odds_log(path)
@@ -355,14 +372,16 @@ def update_odds_log(path, matches: list[dict], now) -> dict:
             continue
         ou = k.get("ou") or [np.nan, np.nan]
         row = dict(mid=m["id"], made_at=now.strftime("%Y-%m-%dT%H:%M"), oh=k["o"][0], od=k["o"][1], oa=k["o"][2], o_over=ou[0], o_under=ou[1])
+        row["_api"] = str(k.get("src") or "").startswith("The Odds API")             # cotele The Odds API merg în fișierul-soră (nu în depozitul public)
         prev = last.get(m["id"])
         if prev is not None and all(abs(float(getattr(prev, c)) - float(row[c])) < 1e-9 or (pd.isna(getattr(prev, c)) and pd.isna(row[c])) for c in ("oh", "od", "oa", "o_over", "o_under")):
             rep["unchanged"] += 1
             continue
         rows.append(row)
         rep["new"] += 1
-    if rows:
-        p = Path(path)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        pd.DataFrame(rows)[ODDS_LOG_COLUMNS].to_csv(p, mode="a", header=not (p.exists() and p.stat().st_size > 0), index=False)
+    for api, p in ((False, Path(path)), (True, api_log_path(path))):
+        part = [r for r in rows if r["_api"] == api]
+        if part:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            pd.DataFrame(part)[ODDS_LOG_COLUMNS].to_csv(p, mode="a", header=not (p.exists() and p.stat().st_size > 0), index=False)
     return rep

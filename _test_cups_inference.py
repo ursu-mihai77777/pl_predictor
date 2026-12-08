@@ -93,6 +93,21 @@ js = {"matches": [
     {"utcDate": "2027-04-01T19:00:00Z", "status": "SCHEDULED", "stage": "QUARTER_FINALS",
      "homeTeam": {"name": None}, "awayTeam": {"name": None}, "score": {}},
 ]}
+js_live = {"matches": [
+    {"utcDate": "2026-12-08T17:45:00Z", "status": "TIMED", "stage": "LEAGUE_STAGE", "matchday": 6,
+     "homeTeam": {"name": "Arsenal FC"}, "awayTeam": {"name": "Inter"}, "score": {}},
+    {"utcDate": "2026-12-08T20:00:00Z", "status": "IN_PLAY", "stage": "LEAGUE_STAGE", "matchday": 6,
+     "homeTeam": {"name": "Real Madrid CF"}, "awayTeam": {"name": "Liverpool FC"}, "score": {"fullTime": {"home": 1, "away": 0}}},
+    {"utcDate": "2026-12-09T20:00:00Z", "status": "PAUSED", "stage": "LEAGUE_STAGE", "matchday": 6,
+     "homeTeam": {"name": "Liverpool FC"}, "awayTeam": {"name": "Arsenal FC"}, "score": {}},
+]}
+_, upcoming_l, _r = ci.parse_fdorg_cl(js_live, reg3)
+_k = {(r.Home, r.Away): r.Kickoff for r in upcoming_l.itertuples(index=False)}
+assert _k[("Arsenal FC", "Inter")] == pd.Timestamp("2026-12-08 18:45"), "ora Europei Centrale (iarna UTC+1), ca în CSV-ul european"
+assert _k[("Real Madrid CF", "Liverpool FC")] == pd.Timestamp("2026-12-08 21:00") and ("Liverpool FC", "Arsenal FC") in _k, "IN_PLAY / PAUSED rămân pe pagină"
+assert len(upcoming_l) == 3 and set(upcoming_l["Date"]) == {pd.Timestamp("2026-12-08"), pd.Timestamp("2026-12-09")}
+_, up_pp, _r2 = ci.parse_fdorg_cl({"matches": [js["matches"][5]]}, reg3)
+assert len(up_pp) == 0, "POSTPONED nu intră în program"
 played, upcoming, rep3 = ci.parse_fdorg_cl(js, reg3)
 assert len(played) == 2 and rep3["skipped_without_90min_score"] == 1, rep3
 r = played[played["Home"] == "FC Bayern München"].iloc[0]
@@ -343,6 +358,47 @@ txt11 = "\n".join(ci.summarize_report(eng11.report))
 assert "football-data.org (Premier League): 1 jucate, 1 viitoare" in txt11 and "football-data.org (La Liga): EȘUAT" in txt11 and "noi în model: 1" in txt11, txt11
 # raport în formatul vechi (doar CL) încă se afișează
 assert "football-data.org (Champions League): 2 jucate" in "\n".join(ci.summarize_report({"fdorg_cl": {"played": 2, "upcoming": 0}}))
+# starea pentru pagină + jurnalul build_site: cheia a existat, CL a mers, La Liga a eșuat (rețea), fără nume nerecunoscute
+assert eng11.report["fdorg_key"] is True
+st11 = ci.fdorg_status(eng11.report)
+assert st11["key"] is True and st11["comps"]["CL"]["ok"] and st11["comps"]["CL"]["upcoming"] == 1 and st11["comps"]["CL"]["n_unresolved"] == 0, st11
+assert st11["comps"]["LEAGUE_ESP"]["ok"] is False and "rețea" in st11["comps"]["LEAGUE_ESP"]["msg"], st11["comps"]["LEAGUE_ESP"]
+ln11 = "\n".join(ci.fdorg_lines(eng11.report))
+assert "football-data.org Champions League: 0 jucate, 1 de jucat" in ln11 and "football-data.org La Liga: EȘUAT" in ln11 and "SECRET" not in ln11, ln11
+# FĂRĂ cheie: niciun apel, raportul spune clar că Champions League nu are altă sursă (nu o sare pe tăcute)
+calls_nk = []
+
+
+def _no_call(*a, **k):
+    calls_nk.append(a)
+    raise AssertionError("fără cheie nu trebuie făcută nicio cerere către football-data.org")
+
+
+with mock.patch.object(ci.ec, "load_matches", return_value=(M11, reg5)), mock.patch.object(ci, "bridge_team_mapping", return_value={}), \
+        mock.patch.object(requests, "get", _no_call):
+    eng_nk = ci.CupEngine.build(fd_couk=False, fdorg_key="", today=pd.Timestamp("2026-10-21"))
+assert not calls_nk and eng_nk.report["fdorg_key"] is False and "fdorg" not in eng_nk.report and len(eng_nk.upcoming) == 0
+assert ci.fdorg_status(eng_nk.report) == dict(key=False, comps={}, cl_until=None)
+ln_nk = ci.fdorg_lines(eng_nk.report)
+assert len(ln_nk) == 1 and "FĂRĂ CHEIE" in ln_nk[0] and "FOOTBALL_DATA_ORG_KEY" in ln_nk[0] and "Champions League" in ln_nk[0], ln_nk
+assert any("FĂRĂ CHEIE" in x for x in ci.summarize_report(eng_nk.report))
+# fără cheie, dar CSV-ul european acoperă Champions League: mesajul spune până când și că eliminatoriile nu au sursă (nu «nu va avea meciuri»)
+rep_nk_csv = dict(eng_nk.report, euro_csv=dict(by_competition=dict(CL=dict(played=90, upcoming=54, last_played="2026-11-25", next_date="2026-12-08", last_date="2027-01-27"))))
+assert ci.fdorg_status(rep_nk_csv) == dict(key=False, comps={}, cl_until="2027-01-27")
+ln_nk2 = ci.fdorg_lines(rep_nk_csv)
+assert len(ln_nk2) == 1 and "europa_2026_27.csv" in ln_nk2[0] and "2027-01-27" in ln_nk2[0] and "NU va avea" not in ln_nk2[0] and "eliminatoriile" in ln_nk2[0], ln_nk2
+assert any("europa_2026_27.csv" in x and "2027-01-27" in x for x in ci.summarize_report(rep_nk_csv))
+assert ci.fdorg_status({}) is None and ci.fdorg_status(None) is None and ci.fdorg_lines({"euro_csv": {}}) == [], "motor offline / de test: nu s-a încercat, nu apare nimic"
+# mesaje pe cod HTTP (cheia nu apare nicăieri)
+for err, want in (("HTTPError: 403 Client Error: Forbidden for url: https://api.football-data.org/v4/competitions/CL/matches?season=2026", "403"),
+                  ("HTTPError: 429 Client Error: Too Many Requests", "10 pe minut"), ("HTTPError: 401 Client Error: Unauthorized", "nu e recunoscută"),
+                  ("HTTPError: 404 Client Error", "nu există"), ("HTTPError: 503 Server Error", "503"), ("ReadTimeout: timed out", "rețea")):
+    msg = ci._fdorg_reason(err)
+    assert want in msg and "SECRET" not in msg, (err, msg)
+# unresolved: primele 8 + numărul total
+big = ci.fdorg_status({"fdorg_key": True, "fdorg": {"CL": {"played": 3, "upcoming": 9, "unresolved_names": [f"Club {i}" for i in range(12)]}}})
+assert big["comps"]["CL"]["n_unresolved"] == 12 and len(big["comps"]["CL"]["unresolved"]) == 8
+print("OK — football-data.org: cu cheie (CL ok, un campionat eșuat cu motiv), fără cheie (nicio cerere, linie clară), mesaje pe cod HTTP, nume nerecunoscute.\n")
 print("OK — 6 cereri (CL+5 ligi) cu cheia în antet; La Liga eșuează fără să strice restul; meciul PL intră o singură dată; viitoarele au Competition.\n")
 
 print("=" * 70)

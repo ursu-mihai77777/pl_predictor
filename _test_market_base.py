@@ -391,7 +391,7 @@ with tempfile.TemporaryDirectory() as td:
     # cote din jurnal pentru un meci JUCAT (înregistrate înainte de meci): piața ca bază și în fereastra «din trecut»
     pm_ = cl_played[0]
     pd.DataFrame([dict(mid=pm_["id"], made_at=(pd.Timestamp(pm_["date"]) - pd.Timedelta(days=1)).strftime("%Y-%m-%dT10:00"), oh=2.2, od=3.3, oa=3.4, o_over=np.nan, o_under=np.nan)])[od.ODDS_LOG_COLUMNS] \
-        .to_csv(hd / "odds_log.csv", mode="a", header=False, index=False)
+        .to_csv(hd / "odds_log.csv", mode="a", header=not (hd / "odds_log.csv").exists(), index=False)       # cotele cupelor stau acum în odds_log_api.csv; fișierul principal poate lipsi
     PP = cs.build_payload(ENG, today=TODAY, days_back=30, days_ahead=14, benchmark=BENCH, history_dir=hd, now=NOW5 + pd.Timedelta(hours=80))
     mp = next(m for m in PP["matches"] if m["id"] == pm_["id"])
     assert mp["base"] == "market" and mp["res"] and mp["mkt"]["o"] == [2.2, 3.3, 3.4] and np.allclose(mp["mkt"]["p"], od.devig([[2.2, 3.3, 3.4]], PP["meta"]["market"]["method"])[0])
