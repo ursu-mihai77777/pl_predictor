@@ -260,8 +260,8 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2026-12-08,21:00,CL,Matchday 6,Manchester United,ENG,RB Leipzig,GER,1,1
 2026-12-08,21:00,CL,Matchday 6,Napoli,ITA,Club Brugge,BEL,2,1
 2026-12-08,21:00,CL,Matchday 6,Roma,ITA,Sporting CP,POR,0,0
-2026-12-09,18:45,CL,Matchday 6,Real Betis,ESP,Como,ITA,,
-2026-12-09,18:45,CL,Matchday 6,Slovan Bratislava,SVK,Shakhtar Donetsk,UKR,,
+2026-12-09,18:45,CL,Matchday 6,Real Betis,ESP,Como,ITA,0,0
+2026-12-09,18:45,CL,Matchday 6,Slovan Bratislava,SVK,Shakhtar Donetsk,UKR,0,3
 2026-12-09,21:00,CL,Matchday 6,Arsenal,ENG,Real Madrid,ESP,,
 2026-12-09,21:00,CL,Matchday 6,Borussia Dortmund,GER,Inter,ITA,,
 2026-12-09,21:00,CL,Matchday 6,LASK,AUT,Fenerbahçe,TUR,,
