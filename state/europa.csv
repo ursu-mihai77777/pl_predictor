@@ -262,13 +262,13 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2026-12-08,21:00,CL,Matchday 6,Roma,ITA,Sporting CP,POR,0,0
 2026-12-09,18:45,CL,Matchday 6,Real Betis,ESP,Como,ITA,0,0
 2026-12-09,18:45,CL,Matchday 6,Slovan Bratislava,SVK,Shakhtar Donetsk,UKR,0,3
-2026-12-09,21:00,CL,Matchday 6,Arsenal,ENG,Real Madrid,ESP,,
-2026-12-09,21:00,CL,Matchday 6,Borussia Dortmund,GER,Inter,ITA,,
-2026-12-09,21:00,CL,Matchday 6,LASK,AUT,Fenerbahçe,TUR,,
-2026-12-09,21:00,CL,Matchday 6,Lens,FRA,Bodø/Glimt,NOR,,
-2026-12-09,21:00,CL,Matchday 6,Liverpool,ENG,Porto,POR,,
-2026-12-09,21:00,CL,Matchday 6,PSV Eindhoven,NED,Atlético de Madrid,ESP,,
-2026-12-09,21:00,CL,Matchday 6,Stuttgart,GER,Lille,FRA,,
+2026-12-09,21:00,CL,Matchday 6,Arsenal,ENG,Real Madrid,ESP,2,4
+2026-12-09,21:00,CL,Matchday 6,Borussia Dortmund,GER,Inter,ITA,2,1
+2026-12-09,21:00,CL,Matchday 6,LASK,AUT,Fenerbahçe,TUR,2,2
+2026-12-09,21:00,CL,Matchday 6,Lens,FRA,Bodø/Glimt,NOR,4,0
+2026-12-09,21:00,CL,Matchday 6,Liverpool,ENG,Porto,POR,1,2
+2026-12-09,21:00,CL,Matchday 6,PSV Eindhoven,NED,Atlético de Madrid,ESP,1,1
+2026-12-09,21:00,CL,Matchday 6,Stuttgart,GER,Lille,FRA,0,1
 2026-12-10,16:30,ECL,Matchday 5,FK Kairat,KAZ,Universitatea Craiova,ROU,,
 2026-12-10,18:45,ECL,Matchday 5,FC København,DEN,FC Lugano,SUI,,
 2026-12-10,18:45,ECL,Matchday 5,Getafe CF,ESP,Inter Escaldes,AND,,
