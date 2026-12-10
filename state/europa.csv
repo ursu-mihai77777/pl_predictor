@@ -269,42 +269,42 @@ Date,Time,Competition,Stage,Home,HomeCountry,Away,AwayCountry,FTHG,FTAG
 2026-12-09,21:00,CL,Matchday 6,Liverpool,ENG,Porto,POR,1,2
 2026-12-09,21:00,CL,Matchday 6,PSV Eindhoven,NED,Atlético de Madrid,ESP,1,1
 2026-12-09,21:00,CL,Matchday 6,Stuttgart,GER,Lille,FRA,0,1
-2026-12-10,16:30,ECL,Matchday 5,FK Kairat,KAZ,Universitatea Craiova,ROU,,
-2026-12-10,18:45,ECL,Matchday 5,FC København,DEN,FC Lugano,SUI,,
-2026-12-10,18:45,ECL,Matchday 5,Getafe CF,ESP,Inter Escaldes,AND,,
-2026-12-10,18:45,ECL,Matchday 5,Iberia 1999,GEO,Crvena Zvezda,SRB,,
-2026-12-10,18:45,ECL,Matchday 5,KuPS Kuopio,FIN,CSKA Sofia,BUL,,
-2026-12-10,18:45,ECL,Matchday 5,Lincoln Red Imps,GIB,FC Midtjylland,DEN,,
-2026-12-10,18:45,ECL,Matchday 5,Riga FC,LVA,Atalanta,ITA,,
-2026-12-10,18:45,ECL,Matchday 5,SC Freiburg,GER,Panathinaikos,GRE,,
-2026-12-10,18:45,ECL,Matchday 5,SK Brann,NOR,Sporting Braga,POR,,
-2026-12-10,18:45,ECL,Matchday 5,Trabzonspor,TUR,FK Jablonec,CZE,,
-2026-12-10,21:00,ECL,Matchday 5,AGF Aarhus,DEN,FC Twente,NED,,
-2026-12-10,21:00,ECL,Matchday 5,Brighton & Hove Albion,ENG,AS Monaco,FRA,,
-2026-12-10,21:00,ECL,Matchday 5,Egnatia,ALB,Kauno Žalgiris,LTU,,
-2026-12-10,21:00,ECL,Matchday 5,FC Thun,SUI,KAA Gent,BEL,,
-2026-12-10,21:00,ECL,Matchday 5,Hajduk Split,CRO,FC Nordsjælland,DEN,,
-2026-12-10,21:00,ECL,Matchday 5,Heart of Midlothian,SCO,Borac Banja Luka,BIH,,
-2026-12-10,21:00,ECL,Matchday 5,Mjällby AIF,SWE,Pafos FC,CYP,,
-2026-12-10,21:00,ECL,Matchday 5,Sint-Truidense VV,BEL,AFC Ajax,NED,,
-2026-12-10,18:45,EL,Matchday 6,AZ Alkmaar,NED,Sturm Graz,AUT,,
-2026-12-10,18:45,EL,Matchday 6,Ararat-Armenia,ARM,NEC Nijmegen,NED,,
-2026-12-10,18:45,EL,Matchday 6,Celje,SVN,Olympiakos Piraeus,GRE,,
-2026-12-10,18:45,EL,Matchday 6,Hapoel Be'er Sheva,ISR,Juventus,ITA,,
-2026-12-10,18:45,EL,Matchday 6,Jagiellonia Białystok,POL,Crystal Palace,ENG,,
-2026-12-10,18:45,EL,Matchday 6,Olympique Marseille,FRA,Celta Vigo,ESP,,
-2026-12-10,18:45,EL,Matchday 6,Omonia Nikosia,CYP,Celtic,SCO,,
-2026-12-10,18:45,EL,Matchday 6,RSC Anderlecht,BEL,TSG 1899 Hoffenheim,GER,,
-2026-12-10,18:45,EL,Matchday 6,Rennes,FRA,Dinamo Zagreb,CRO,,
-2026-12-10,21:00,EL,Matchday 6,Bayer Leverkusen,GER,Beşiktaş,TUR,,
-2026-12-10,21:00,EL,Matchday 6,Benfica,POR,OFI Crete,GRE,,
-2026-12-10,21:00,EL,Matchday 6,Bournemouth,ENG,Viktoria Plzeň,CZE,,
-2026-12-10,21:00,EL,Matchday 6,Lech Poznań,POL,Ferencvárosi TC,HUN,,
-2026-12-10,21:00,EL,Matchday 6,Levski Sofia,BUL,Lillestrøm,NOR,,
-2026-12-10,21:00,EL,Matchday 6,Milan,ITA,Sunderland,ENG,,
-2026-12-10,21:00,EL,Matchday 6,Olympique Lyonnais,FRA,Union Saint-Gilloise,BEL,,
-2026-12-10,21:00,EL,Matchday 6,RB Salzburg,AUT,AC Sparta Praha,CZE,,
-2026-12-10,21:00,EL,Matchday 6,Real Sociedad,ESP,Torreense,POR,,
+2026-12-10,16:30,ECL,Matchday 5,FK Kairat,KAZ,Universitatea Craiova,ROU,0,3
+2026-12-10,18:45,ECL,Matchday 5,FC København,DEN,FC Lugano,SUI,1,1
+2026-12-10,18:45,ECL,Matchday 5,Getafe CF,ESP,Inter Escaldes,AND,4,1
+2026-12-10,18:45,ECL,Matchday 5,Iberia 1999,GEO,Crvena Zvezda,SRB,0,1
+2026-12-10,18:45,ECL,Matchday 5,KuPS Kuopio,FIN,CSKA Sofia,BUL,0,1
+2026-12-10,18:45,ECL,Matchday 5,Lincoln Red Imps,GIB,FC Midtjylland,DEN,0,4
+2026-12-10,18:45,ECL,Matchday 5,Riga FC,LVA,Atalanta,ITA,1,6
+2026-12-10,18:45,ECL,Matchday 5,SC Freiburg,GER,Panathinaikos,GRE,2,1
+2026-12-10,18:45,ECL,Matchday 5,SK Brann,NOR,Sporting Braga,POR,1,0
+2026-12-10,18:45,ECL,Matchday 5,Trabzonspor,TUR,FK Jablonec,CZE,2,0
+2026-12-10,21:00,ECL,Matchday 5,AGF Aarhus,DEN,FC Twente,NED,1,0
+2026-12-10,21:00,ECL,Matchday 5,Brighton & Hove Albion,ENG,AS Monaco,FRA,2,2
+2026-12-10,21:00,ECL,Matchday 5,Egnatia,ALB,Kauno Žalgiris,LTU,3,1
+2026-12-10,21:00,ECL,Matchday 5,FC Thun,SUI,KAA Gent,BEL,2,3
+2026-12-10,21:00,ECL,Matchday 5,Hajduk Split,CRO,FC Nordsjælland,DEN,0,4
+2026-12-10,21:00,ECL,Matchday 5,Heart of Midlothian,SCO,Borac Banja Luka,BIH,1,0
+2026-12-10,21:00,ECL,Matchday 5,Mjällby AIF,SWE,Pafos FC,CYP,0,1
+2026-12-10,21:00,ECL,Matchday 5,Sint-Truidense VV,BEL,AFC Ajax,NED,2,0
+2026-12-10,18:45,EL,Matchday 6,AZ Alkmaar,NED,Sturm Graz,AUT,1,0
+2026-12-10,18:45,EL,Matchday 6,Ararat-Armenia,ARM,NEC Nijmegen,NED,2,3
+2026-12-10,18:45,EL,Matchday 6,Celje,SVN,Olympiakos Piraeus,GRE,1,1
+2026-12-10,18:45,EL,Matchday 6,Hapoel Be'er Sheva,ISR,Juventus,ITA,1,5
+2026-12-10,18:45,EL,Matchday 6,Jagiellonia Białystok,POL,Crystal Palace,ENG,2,2
+2026-12-10,18:45,EL,Matchday 6,Olympique Marseille,FRA,Celta Vigo,ESP,1,1
+2026-12-10,18:45,EL,Matchday 6,Omonia Nikosia,CYP,Celtic,SCO,2,3
+2026-12-10,18:45,EL,Matchday 6,RSC Anderlecht,BEL,TSG 1899 Hoffenheim,GER,1,4
+2026-12-10,18:45,EL,Matchday 6,Rennes,FRA,Dinamo Zagreb,CRO,2,1
+2026-12-10,21:00,EL,Matchday 6,Bayer Leverkusen,GER,Beşiktaş,TUR,4,0
+2026-12-10,21:00,EL,Matchday 6,Benfica,POR,OFI Crete,GRE,6,1
+2026-12-10,21:00,EL,Matchday 6,Bournemouth,ENG,Viktoria Plzeň,CZE,2,3
+2026-12-10,21:00,EL,Matchday 6,Lech Poznań,POL,Ferencvárosi TC,HUN,2,1
+2026-12-10,21:00,EL,Matchday 6,Levski Sofia,BUL,Lillestrøm,NOR,3,3
+2026-12-10,21:00,EL,Matchday 6,Milan,ITA,Sunderland,ENG,3,0
+2026-12-10,21:00,EL,Matchday 6,Olympique Lyonnais,FRA,Union Saint-Gilloise,BEL,2,2
+2026-12-10,21:00,EL,Matchday 6,RB Salzburg,AUT,AC Sparta Praha,CZE,1,0
+2026-12-10,21:00,EL,Matchday 6,Real Sociedad,ESP,Torreense,POR,3,2
 2026-12-17,21:00,ECL,Matchday 6,AFC Ajax,NED,Getafe CF,ESP,,
 2026-12-17,21:00,ECL,Matchday 6,AS Monaco,FRA,Lincoln Red Imps,GIB,,
 2026-12-17,21:00,ECL,Matchday 6,Atalanta,ITA,Mjällby AIF,SWE,,
